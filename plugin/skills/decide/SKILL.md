@@ -20,6 +20,7 @@ An answer the user typed in their own words may be a question or an objection ra
 A dismissed decision says who dismissed it:
 
 - `(dismissed by you on <device>)` or `(dismissed by you)`: the user skipped it. That is their answer. Don't post the decision again unless they ask you to.
+- The same with a reason or note after a colon, such as `(dismissed by you on iPhone: Not at the computer; note: back at 6)`: the user skipped it and said why. **Not at the computer** means don't ask again for anything that needs them at the computer; carry on with what you can do without it. **Later** means carry on with other work and ask again later, not right away. **Do it another way** means find a way that doesn't need this from them. Follow the note when there is one.
 - `(dismissed by Codello: <reason>)`: Codello ended the card without the user, for the reason given. Unless the reason says another card replaced it, post it again if you still need the answer.
 - `(dismissed)`: a decision recorded before Codello kept who dismissed it; the source is unknown. Treat it as the user's Skip.
 
