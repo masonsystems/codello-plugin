@@ -17,6 +17,7 @@ door to the `codello` CLI:
   the value never enters the transcript, the scrollback, or the logs. The server keeps it in
   memory until the session closes, so the agent asks once and reads it back with
   `codello secret get`.
+- **`codello:fill` skill** (no slash command — loads itself when relevant) — signs the browser the agent drives in to a site with `codello fill`: you approve on your phone and the Codello Credential Relay extension fills the login form, so the password never reaches the agent. It tells the agent what each result means and which step to ask you for when the browser isn't ready.
 - **`codello:message` skill** (no slash command — loads itself when relevant) — sends a
   message to the agent in another Codello session, on this host or another host on your
   account, instead of asking you to copy text between sessions by hand. You approve each
