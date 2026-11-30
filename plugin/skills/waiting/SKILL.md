@@ -167,6 +167,7 @@ A task-mode session was started with `codello spawn --task`, and its system prom
 - You declared a wait on something other than the user that you expect within the hour, such as remote CI, with `codello session-status set working -m "<what you wait for>" --until <at most an hour>`. If `working` is refused, start a background command that waits for it instead, as above. A longer wait, such as a colleague's or a vendor's reply, is a handoff with `codello schedule` and `codello done`.
 - Work you started is still running, such as a subagent, a review, or a background shell. End the turn without declaring anything; its result arrives as your next prompt.
 - `codello done` reported the work. When it leaves something for the user, such as a PR to review, put that action in `--next` (the `done` skill).
+- The turn's prompt was a message the user typed into the session, such as a question about your report. They are reading your reply, so answer it there and end the turn. Run `codello done` again only when the message gave you more work and that work is finished. A decision answer, an agent message, a timer, and a task notification are not typed messages, and their turns keep the rules above.
 
 ## Never in the same turn as done
 
