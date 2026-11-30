@@ -170,7 +170,10 @@ codello sessions --all-hosts --json | jq -r '.[] | "\(.host) \(.shortId) \(.stat
 with deep links) · `codello viewers [pty-id]` (who's watching + the PTY size, and the
 per-viewer sizes that explain a clamped width) · `codello logs search "<text>" --since 1h`
 (central logs across CLI, cloud, and relay — the user's phone has no console, so this is
-the only way to see client-side logs).
+the only way to see client-side logs). Each row carries `host_name` and `server_version`,
+such as `1.3.2 (build 3594)`, so `--json` output says which host and build wrote it ·
+`codello logs hosts [--json]` (every host on the account with its name, build, last seen,
+and last network change; an older Worker answers that it has no `/logs/hosts` yet).
 
 **Resume every rate-limited session at once:** after the user lifts a usage limit early (extra usage, a different account), `codello send-all --rate-limited` types a message into every session on this host that stopped on the limit and prints the ones it reached. `-m "<text>"` replaces the default, which is the host's `rateLimitedMessage` setting ("Rate limit fixed. Continue" unless the user changed it). `--stalled` does the same for sessions the host flags as stalled, with the host's stall nudge message as the default. Give exactly one of these flags; none or more than one exits 1. `--json` gives `only`, `text`, `sentTo` (PTY ids), and `failures`. It is the app's **Message Rate-Limited Sessions** command: the host picks the sessions from its live state, so a session that is working or idle is skipped, and it exits 1 when it could not reach one. A host too old for it says to run `codello restart`.
 
@@ -199,6 +202,11 @@ codello send-all --rate-limited -m "Limit's reset. Pick up the PR review."
   succeeds, the others read their ordinary state again, but `send-all --login-expired`
   still reaches them.
 - `idle` — at a prompt, nothing pending.
+- `asleep` — the host put the idle session to sleep. A `codello message` or `codello
+  timer add --session` into it wakes it.
+- `agent-exited` (`AGENT NOT RUNNING` in the table) — the agent quit and left a shell.
+  Nothing typed into it is delivered: `codello message` and `codello timer add
+  --session` refuse it.
 - `error` / `dead` — errored, or the host side is gone.
 - `unknown` — **no detector for this session**, not "fine". Its state was wiped (e.g. by
   a server restart) and nothing has re-established it, so it may well be parked on
@@ -225,6 +233,8 @@ codello snooze [until-wake|1h|4h|8h|clear]  # stop surfacing this session as wai
 codello push-level only-when-waiting    # push only when this session needs the user (also: follow, muted)
 codello copy --md notes.md              # rich text → the clipboard of the device viewing this session
 codello copy --md notes.md --session <pty-id>   # ...or aim it at another session
+codello copy --generate --source "DB password"  # a new random password as a masked chip; never printed
+codello copy --secret --file key.txt    # an existing secret as a masked chip; pass it by file or stdin, not as text
 ```
 
 `snooze` is for when you've armed a wait Codello can't see — a cron, a CI run, a promised
