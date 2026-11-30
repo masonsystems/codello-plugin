@@ -1,0 +1,59 @@
+---
+name: fill
+description: "Sign a browser in to a site with `codello fill`: the user approves on their phone and the browser extension fills the login form, so the password never reaches you. Use when a task needs a page behind a login (a bank, a dashboard, a vendor portal) and you drive a browser, when you are about to ask the user for a password or to log in by hand, or when `codello fill` printed an error, `expired`, or `cancelled`."
+---
+
+# Sign a browser in with `codello fill`
+
+`codello fill` asks the user to approve a sign-in on their phone. When they approve, the Codello Credential Relay extension in the browser fills the username and password from their Keychain or Bitwarden vault. You never see the password, so never ask the user for one, and never type one yourself.
+
+## Run it
+
+Start it in the background, then load the login page, or reload it if it is already open. A page that finished loading before the request opened is not shown on the card, so it has to load again.
+
+```bash
+codello fill --site https://bank.example --reason "Download the September statement" &
+```
+
+- `--site` takes an origin or a URL. Codello keeps only the scheme, host, and port, and fills only a page on exactly that origin.
+- `--reason` is one line the user reads on the card. Say what you are signing in to do.
+- Pass `--username <name>` when you know which account to use. Without it, a site with several logins lists them on the card and the user picks one.
+- `--browser local` is the browser on this computer; `--browser sandbox` is this session's sandbox browser container. The default, `auto`, picks the sandbox when the session has one.
+- `--timeout <seconds>` sets how long it waits for the approval: 120 by default, at most 600.
+
+Wait for the command to finish, then check the page yourself. `ok` means the user approved, not that the sign-in worked.
+
+| Output | Exit code | What to do |
+|---|---|---|
+| `ok` | 0 | Check that the page is signed in. If the site then asks for a code, ask the user for it. |
+| `denied` | 3 | The user said no. Don't ask again for this task unless they tell you to. |
+| `expired` | 4 | Nobody answered in time. Its stderr says whether the user was asked and how the card reached them. Tell the user, and run it again only if the task still needs it. |
+| `cancelled` | 5 | Read stderr: the relay was turned off, the session closed, Codello restarted, or no page reached Codello (see below). |
+| an error | 1 | Read the message and do what it names, as below. |
+
+## When it fails at once
+
+For the local browser, Codello checks the browser before it waits and fails within seconds when the browser can't fill the page. The message names the one step that is missing and ends with `Then run codello fill again`. The steps it can name:
+
+- **The extension isn't loaded in any browser profile, or is off.** The user loads it once from the folder the message names: `brave://extensions`, turn on **Developer mode**, **Load unpacked**, pick the folder. You can't do this for them; ask them with the folder path from the message. On their Mac, `codello credential-relay install` also prints the folder and the steps.
+- **The native host isn't registered with that browser.** The user runs `codello credential-relay install` at their own terminal, then quits the browser completely and opens it again.
+- **The site isn't enabled.** The user clicks the Codello Credential Relay toolbar button, enters the origin under **Site**, clicks **Enable**, and allows access in the browser's prompt.
+- **Bitwarden isn't set up, or is signed out.** The user runs `codello credential-relay bitwarden login` at the computer.
+- **No credential item for the site.** The site has no saved login on that exact origin. Tell the user which origin you asked for; don't guess another one.
+
+Ask the user for the step with `codello task` (a step by hand at the Mac), quoting the step the message gave. When they're done, run `codello fill` again. Don't loop on it while the step is still missing.
+
+## When no page reaches Codello
+
+For the local browser, a request that no page on the site reaches within 45 seconds ends `cancelled`, before the user is asked. Its stderr says what to check:
+
+- The tab is on the site itself, not a redirect to another origin. Navigate to the origin you passed, or run `codello fill` again with the origin the login page is on.
+- The page loaded after the request started. Reload it right after you start `codello fill`.
+- The extension is loaded in the browser you drive. A browser an automation tool starts with its own profile doesn't have it unless it was loaded there.
+- When stderr says the extension hasn't spoken to Codello, the user clicks **Test connection** on the extension's options page. If it says `Specified native messaging host not found`, they run `codello credential-relay install` and quit and reopen the browser.
+
+## Rules
+
+- Never ask the user to paste a password into the chat, and never read one from the Keychain or Bitwarden yourself.
+- One request at a time per site. When two sessions sign in to one site at once, pass `--tab <id>` so each grant goes to its own tab.
+- After an approved fill, the grant is used once. To sign in again later, run `codello fill` again.
