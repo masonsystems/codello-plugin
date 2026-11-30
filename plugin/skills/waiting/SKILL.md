@@ -161,13 +161,14 @@ You do not need to clear it when the user replies. Their message, typed in the t
 
 A task-mode session was started with `codello spawn --task`, and its system prompt says so. Nobody reads its replies, so a turn may end in only these ways; any other turn end is sent back to you to continue:
 
-- A `codello ask` question is waiting for the user. Use it for a question, a credential, or access: `codello ask "<question>"`, adding `--options "A|B"` when the choices are known. It waits up to 10 minutes and prints the answer, so give it a tool timeout of at least 600000 ms.
+- A `codello ask` question is waiting for the user. Use it for a question, a credential, or access: `codello ask "<question>"`, adding `--options "A|B"` when the choices are known. It waits up to 10 minutes and prints the answer, so give it a tool timeout of at least 600000 ms. When the user dismisses it, the command exits 4, and its message gives any reason and note they picked, with what to do next; follow it rather than asking the same thing again.
 - `codello decide` cards are open or answered and not yet delivered. Post every decision in one call (the `decide` skill) and end your turn; the answers arrive as your next prompt.
 - A `codello task` is open for a step the user does by hand. End your turn; tapping **Done** arrives as your next prompt.
 - You declared a wait on something other than the user that you expect within the hour, such as remote CI, with `codello session-status set working -m "<what you wait for>" --until <at most an hour>`. If `working` is refused, start a background command that waits for it instead, as above. A longer wait, such as a colleague's or a vendor's reply, is a handoff with `codello schedule` and `codello done`.
 - Work you started is still running, such as a subagent, a review, or a background shell. End the turn without declaring anything; its result arrives as your next prompt.
 - `codello done` reported the work. When it leaves something for the user, such as a PR to review, put that action in `--next` (the `done` skill).
-- The turn's prompt was a message the user typed into the session, such as a question about your report. They are reading your reply, so answer it there and end the turn. Run `codello done` again only when the message gave you more work and that work is finished. A decision answer, an agent message, a timer, and a task notification are not typed messages, and their turns keep the rules above.
+
+A message the user sends the task from the Codello app, from the chat box or a notification's Reply field, ends task mode for the rest of the session. They are reading your reply, so answer there, as in any chat, and don't repeat the answer through `codello done`. Keys the user types in terminal view, a decision answer, an agent message, a timer, and a task notification leave the session a task.
 
 ## Never in the same turn as done
 
