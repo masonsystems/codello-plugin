@@ -43,6 +43,8 @@ For the local browser, Codello checks the browser before it waits and fails with
 
 Ask the user for the step with `codello task` (a step by hand at the Mac), quoting the step the message gave. When they're done, run `codello fill` again. Don't loop on it while the step is still missing.
 
+The check reads only Brave, Chrome, and Chromium. When the user says the extension works in another Chrome-family browser, such as Edge, Vivaldi, or Chrome Beta, or that its native host is registered for the whole computer, run `codello fill` again with `--skip-browser-check`. Don't pass it to get past a step the user hasn't done.
+
 ## When no page reaches Codello
 
 For the local browser, a request that no page on the site reaches within 45 seconds ends `cancelled`, before the user is asked. Its stderr says what to check:
