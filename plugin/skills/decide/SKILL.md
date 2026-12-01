@@ -56,6 +56,8 @@ Switch the integration tests from SQLite to Postgres?
 Recommended: Switch to Postgres.
 ```
 
+When the decision asks the user to approve, review, or compare something, link it: the pull request, the preview or agent-environment URL, the mockup or report page, the screenshot. Put the link on the words that name the thing in the question (`Build the editor as it is in [round 5](https://…)?`), and any further links in `details`, never in `options`, which don't show links. A card that names a round, a version, a draft, or a PR without its link can't be answered from the phone, because the user has nothing to open. On November 30, 2026 a card asked "Build the quote editor as it is in round 5?" with no link to round 5, and the user had to ask where it was. If the thing has no URL yet, publish it first somewhere the user can open without exposing private data (a PR, a sign-in-gated page, a screenshot of test data), then post the card.
+
 Keep the question that short. Anything longer, such as a multi-step plan or a list of files, goes in `details`; text the user approves, such as an email or a comment, goes in `draft`.
 
 Give 1 to 3 `options`. Put your recommendation first; the card marks the first option Recommended. A multi-select decision takes up to 8 and names the ones you recommend in `recommended` instead (the next section). Leave `options` out when the answer is open-ended. The user can always type their own answer, or skip the decision, so every option is a real answer: never an "Other" option, and never a bare "Recommended" one. A current CLI refuses both.
