@@ -72,7 +72,7 @@ A task-mode session was started with `codello spawn --task`, and its system prom
 codello done -m "Fixed the race in the upload test" --tests "npm test: all passed" --next "Review and merge the PR" --link "https://github.com/org/repo/pull/12"
 ```
 
-The report shows as a card on the task's session, sends the user a push, and is typed into the chat session that started the task, if there is one. A turn that ends with no `codello done`, no `codello ask` waiting, no open `codello decide` card or `codello task`, no declared wait, and no work of yours still running (a subagent, a review, a background shell) is sent back to you to continue; the `waiting` skill lists each way a task's turn may end. Never ask in your reply: ask with `codello ask` (see `codello ask --help`), or post `codello decide` cards or a `codello task` and end the turn.
+The report shows as a card on the task's session, sends the user a push, and is typed into the chat session that started the task, if there is one. A turn that ends with no `codello done`, no `codello ask` waiting, no open `codello decide` card or `codello task`, no declared wait, and no work of yours still running (a subagent, a review, a background shell) is sent back to you to continue; the `waiting` skill lists each way a task's turn may end. A message the user sends from the Codello app ends task mode, so answer it in your reply and don't report it again with `codello done`. Never ask in your reply: ask with `codello ask` (see `codello ask --help`), or post `codello decide` cards or a `codello task` and end the turn.
 
 ## Failed means you could not do it
 

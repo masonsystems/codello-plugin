@@ -172,6 +172,8 @@ A task-mode session was started with `codello spawn --task`, and its system prom
 - Work you started is still running, such as a subagent, a review, or a background shell. End the turn without declaring anything; its result arrives as your next prompt.
 - `codello done` reported the work. When it leaves something for the user, such as a PR to review, put that action in `--next` (the `done` skill).
 
+A message the user sends the task from the Codello app, from the chat box or a notification's Reply field, ends task mode for the rest of the session. They are reading your reply, so answer there, as in any chat, and don't repeat the answer through `codello done`. Keys the user types in terminal view, a decision answer, an agent message, a timer, and a task notification leave the session a task.
+
 ## Never in the same turn as done
 
 `codello done` retires a declared status before it records its own outcome, so `set blocked` or `set waiting` followed by `done` in one turn leaves the session marked done with the declaration gone. They say opposite things: done means the user can close the session after reading only its `-m` line, blocked and waiting mean something is left for them. Pick one. The `done` skill's rule applies: an open PR, a follow-up, or a result they have to read means waiting, and work stopped on the user means blocked, not done. After you post `codello decide` cards, a `codello ask` question, or a `codello task`, end the turn: the host refuses `codello done` while any of them is open.
