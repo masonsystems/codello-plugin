@@ -70,39 +70,82 @@ export function oldNameProblems(path, text, allowed = ALLOWED_OLD_NAME) {
   return problems;
 }
 
-// Any indent: a fence nested in a list item is indented past three spaces.
-const FENCE = /^\s*(`{3,}|~{3,})/;
 const HEADING = /^ {0,3}#{1,6}(\s|$)/;
-const LIST_ITEM = /^\s*([-*+]|\d{1,9}[.)])(\s+|$)/;
-const TABLE = /^\s*\|/;
-const HTML = /^\s*<\/?[A-Za-z!]/;
+const LIST_ITEM = /^(\s*([-*+]|\d{1,9}[.)]))(\s+|$)/;
 const RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/;
-const BLOCKQUOTE = /^ {0,3}>/;
 const SETEXT = /^ {0,3}(=+|-+)\s*$/;
 const LINK_DEFINITION = /^ {0,3}\[[^\]]+\]:\s/;
+const QUOTE_LEVEL = /^ {0,3}> ?/;
+// A table row that starts with a pipe, or a delimiter row with or without the outer pipes.
+const PIPE_ROW = /^\s*\|/;
+const DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+// HTML blocks that run to a closing tag, and those that run to a blank line.
+const HTML_TO_TAG = [
+  [/^\s{0,3}<(pre|script|style|textarea)(\s|>|$)/i, /<\/(pre|script|style|textarea)>/i],
+  [/^\s{0,3}<!--/, /-->/],
+  [/^\s{0,3}<\?/, /\?>/],
+  [/^\s{0,3}<![A-Za-z]/, />/],
+  [/^\s{0,3}<!\[CDATA\[/, /\]\]>/],
+];
+const HTML_TO_BLANK = /^\s{0,3}<\/?[A-Za-z]/;
+
+/**
+ * The fence a line opens: its character run, or null. Any indent counts, since a fence nested
+ * in a list item is indented past three spaces. A backtick fence's info string can't hold a
+ * backtick, so a line that starts with inline code like ```x``` opens no fence.
+ */
+function fenceOpen(body) {
+  const m = /^\s*(`{3,}|~{3,})(.*)$/.exec(body);
+  if (!m) return null;
+  if (m[1][0] === '`' && m[2].includes('`')) return null;
+  return m[1];
+}
+
+/** Whether `body` closes the fence `fence`: the same character, at least as many, nothing after. */
+function fenceCloses(body, fence) {
+  const m = /^\s*(`{3,}|~{3,})\s*$/.exec(body);
+  return Boolean(m && m[1][0] === fence[0] && m[1].length >= fence.length);
+}
 
 /** Whether `line` ends in a deliberate line break: two trailing spaces, a backslash, or <br>. */
 function hardBreak(line) {
   return / {2,}$/.test(line) || /\\$/.test(line) || /<br\s*\/?>\s*$/i.test(line);
 }
 
-/** Whether `line` can't continue a paragraph because it starts a block of its own. */
-function startsBlock(line) {
+/** Whether `body` can't continue a paragraph because it starts a block of its own. */
+function startsBlock(body) {
   return (
-    FENCE.test(line) ||
-    HEADING.test(line) ||
-    LIST_ITEM.test(line) ||
-    TABLE.test(line) ||
-    HTML.test(line) ||
-    RULE.test(line) ||
-    SETEXT.test(line) ||
-    LINK_DEFINITION.test(line)
+    fenceOpen(body) !== null ||
+    HEADING.test(body) ||
+    LIST_ITEM.test(body) ||
+    PIPE_ROW.test(body) ||
+    HTML_TO_BLANK.test(body) ||
+    HTML_TO_TAG.some(([start]) => start.test(body)) ||
+    RULE.test(body) ||
+    SETEXT.test(body) ||
+    LINK_DEFINITION.test(body)
   );
+}
+
+/** A line split into its blockquote depth and the text after every `>`. */
+function splitQuote(line) {
+  let depth = 0;
+  let body = line;
+  for (let m = QUOTE_LEVEL.exec(body); m; m = QUOTE_LEVEL.exec(body)) {
+    depth++;
+    body = body.slice(m[0].length);
+  }
+  return { depth, body };
+}
+
+/** The width of a line's leading whitespace, with a tab as four columns. */
+function indentOf(body) {
+  return /^[ \t]*/.exec(body)[0].replace(/\t/g, '    ').length;
 }
 
 /** Hard-wrap problems in one Markdown file's text. */
 export function wrapProblems(path, text) {
-  const lines = text.split('\n');
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
   const problems = [];
   let i = 0;
   // Front matter.
@@ -110,44 +153,89 @@ export function wrapProblems(path, text) {
     const end = lines.indexOf('---', 1);
     if (end > 0) i = end + 1;
   }
-  let fence = null; // the fence string while inside a fenced block
+  let fence = null; // { chars, depth } while inside a fenced block
+  let html = null; // the closing pattern while inside an HTML block, or 'blank'
+  let table = false; // inside a table, after its delimiter row
+  let codeIndent = null; // the indent an indented code block needs while inside one
+  let listIndent = null; // the content indent of the current list item, or null outside a list
   let prev = null; // the previous line when it was prose that a next line could continue
-  let inIndentedCode = false;
-  let inList = false;
+  let prevBlank = true;
+  let lastBody = null; // the previous line's text when it was outside code, HTML, and tables
   for (; i < lines.length; i++) {
     const line = lines[i];
+    const above = lastBody;
+    lastBody = null;
+    const { depth, body } = splitQuote(line);
+    const blank = body.trim() === '';
+
+    if (fence && depth < fence.depth) fence = null; // the quote ended, and the fence with it
     if (fence) {
-      const m = FENCE.exec(line);
-      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && line.trim() === m[1]) fence = null;
+      if (fenceCloses(body, fence.chars)) fence = null;
+      prev = null;
+      prevBlank = false;
+      continue;
+    }
+    if (html) {
+      if (html === 'blank' ? blank : html.test(line)) html = null;
+      prev = null;
+      prevBlank = blank;
+      continue;
+    }
+    if (blank) {
+      prev = null;
+      prevBlank = true;
+      table = false;
+      continue;
+    }
+
+    // Indented code: indented four columns past the enclosing list item, after a blank line.
+    const indent = indentOf(body);
+    if (codeIndent !== null && indent < codeIndent) codeIndent = null;
+    const needed = (listIndent ?? 0) + 4;
+    if (codeIndent === null && prevBlank && prev === null && indent >= needed) codeIndent = needed;
+    prevBlank = false;
+    if (codeIndent !== null) {
       prev = null;
       continue;
     }
-    const f = FENCE.exec(line);
-    if (f) {
-      fence = f[1];
+
+    const opened = fenceOpen(body);
+    if (opened) {
+      fence = { chars: opened, depth };
       prev = null;
       continue;
     }
-    if (line.trim() === '') {
+    const toTag = HTML_TO_TAG.find(([start]) => start.test(body));
+    if (toTag) {
+      if (!toTag[1].test(body.replace(toTag[0], ''))) html = toTag[1];
       prev = null;
-      inIndentedCode = false;
       continue;
     }
-    // Indented code: four or more spaces after a blank line, outside a list.
-    const indented = /^( {4,}|\t)/.test(line);
-    if (inIndentedCode || (indented && prev === null && !inList && (i === 0 || lines[i - 1].trim() === ''))) {
-      inIndentedCode = indented || inIndentedCode;
-      if (inIndentedCode) {
+    if (HTML_TO_BLANK.test(body)) {
+      html = 'blank';
+      prev = null;
+      continue;
+    }
+    if (table) {
+      if (!startsBlock(body) || PIPE_ROW.test(body)) {
         prev = null;
         continue;
       }
+      table = false;
     }
-    if (LIST_ITEM.test(line)) inList = true;
-    else if (!indented && prev === null) inList = false;
+    if (above !== null && above.includes('|') && body.includes('|') && DELIMITER_ROW.test(body)) {
+      // The line above was a table's header row, not prose.
+      if (problems.length && problems[problems.length - 1].line === i) problems.pop();
+      table = true;
+      prev = null;
+      continue;
+    }
 
-    const quoted = BLOCKQUOTE.test(line);
-    const body = quoted ? line.replace(/^ {0,3}>\s?/, '') : line;
-    if (prev !== null && !startsBlock(body) && body.trim() !== '' && prev.quoted === quoted && !hardBreak(prev.line)) {
+    const item = LIST_ITEM.exec(body);
+    if (item) listIndent = item[0].length;
+    else if (prev === null && indent === 0) listIndent = null;
+
+    if (prev !== null && !startsBlock(body) && prev.depth === depth && !hardBreak(prev.line)) {
       problems.push({
         path,
         line: i + 1,
@@ -156,21 +244,23 @@ export function wrapProblems(path, text) {
           'continues the paragraph from the line above. Join them: write each paragraph, list item, and blockquote on one line and let the editor soft-wrap it. `node scripts/check-plugin-text.mjs --fix` joins them for you.',
       });
     }
-    const bodyIsProse = body.trim() !== '' && !(FENCE.test(body) || HEADING.test(body) || TABLE.test(body) || HTML.test(body) || RULE.test(body) || SETEXT.test(body) || LINK_DEFINITION.test(body));
-    prev = bodyIsProse ? { line, quoted } : null;
+    const prose = !(HEADING.test(body) || RULE.test(body) || SETEXT.test(body) || LINK_DEFINITION.test(body) || PIPE_ROW.test(body));
+    prev = prose ? { line, depth } : null;
+    lastBody = body;
   }
   return problems;
 }
 
 /** `text` with every line wrapProblems flags joined onto the line above it with one space. */
 export function unwrap(path, text) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const joins = new Map(wrapProblems(path, text).map((p) => [p.line - 1, p.joined]));
   const out = [];
-  text.split('\n').forEach((line, i) => {
+  text.replace(/\r\n/g, '\n').split('\n').forEach((line, i) => {
     if (joins.has(i)) out[out.length - 1] = `${out[out.length - 1].trimEnd()} ${joins.get(i)}`;
     else out.push(line);
   });
-  return out.join('\n');
+  return out.join(eol);
 }
 
 /** README.md and every .md file under plugin/, relative to `base`. */
@@ -203,8 +293,8 @@ function checksWrap(path) {
 }
 
 function main(argv) {
-  const fix = argv[0] === '--fix';
-  if (fix) argv = argv.slice(1);
+  const fix = argv.includes('--fix');
+  argv = argv.filter((a) => a !== '--fix');
   const files = argv.length ? argv.map((f) => relative(root, f).split(sep).join('/')) : defaultFiles();
   let problems;
   try {
