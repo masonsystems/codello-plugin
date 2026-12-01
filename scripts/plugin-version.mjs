@@ -44,12 +44,24 @@ export function versionsOf(pluginText, marketplaceText) {
   return { plugin, marketplace: entry?.version };
 }
 
-/** Replace the version in a manifest's text without reformatting the rest of it. */
-export function withVersion(text, from, to) {
+/**
+ * Replace the version in a manifest's text without reformatting the rest of
+ * it. With `after`, look only past the first match of that pattern, so the
+ * marketplace's codello entry changes and not another key that holds the
+ * same version string. The entry lists "name" before "version".
+ */
+export function withVersion(text, from, to, after = null) {
+  const found = after ? after.exec(text) : null;
+  if (after && !found) throw new Error(`no ${after} to find the version after`);
+  const start = found ? found.index + found[0].length : 0;
   const pattern = new RegExp(`("version"\\s*:\\s*")${from.replaceAll('.', '\\.')}(")`);
-  if (!pattern.test(text)) throw new Error(`no "version": "${from}" to replace`);
-  return text.replace(pattern, `$1${to}$2`);
+  const tail = text.slice(start);
+  if (!pattern.test(tail)) throw new Error(`no "version": "${from}" to replace`);
+  return text.slice(0, start) + tail.replace(pattern, `$1${to}$2`);
 }
+
+/** Where the codello entry starts in marketplace.json. */
+export const CODELLO_ENTRY = /"plugins"\s*:\s*\[[\s\S]*?"name"\s*:\s*"codello"/;
 
 /** Problems with a PR's versions, compared with the base branch's. */
 export function prProblems(pr, base) {
@@ -91,7 +103,7 @@ function main([command, ref]) {
     if (now.plugin !== now.marketplace) throw new Error(`${PLUGIN} says ${now.plugin} but ${MARKETPLACE} says ${now.marketplace}`);
     const next = nextPatch(now.plugin);
     writeFileSync(join(root, PLUGIN), withVersion(read(PLUGIN), now.plugin, next));
-    writeFileSync(join(root, MARKETPLACE), withVersion(read(MARKETPLACE), now.plugin, next));
+    writeFileSync(join(root, MARKETPLACE), withVersion(read(MARKETPLACE), now.plugin, next, CODELLO_ENTRY));
     console.log(next);
     return 0;
   }

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { nextPatch, prProblems, versionsOf, withVersion } from '../scripts/plugin-version.mjs';
+import { CODELLO_ENTRY, nextPatch, prProblems, versionsOf, withVersion } from '../scripts/plugin-version.mjs';
 
 const SCRIPT = new URL('../scripts/plugin-version.mjs', import.meta.url).pathname;
 const pluginJson = (v) => `{\n  "name": "codello",\n  "version": "${v}",\n  "description": "x"\n}\n`;
@@ -21,6 +21,13 @@ test('nextPatch raises the patch number', () => {
 test('withVersion changes only the version', () => {
   assert.equal(withVersion(pluginJson('1.2.3'), '1.2.3', '1.2.4'), pluginJson('1.2.4'));
   assert.throws(() => withVersion(pluginJson('1.2.3'), '9.9.9', '1.2.4'));
+});
+
+test('withVersion with CODELLO_ENTRY changes the codello entry, not an earlier key with the same version', () => {
+  const text = '{\n  "metadata": { "version": "1.2.3" },\n  "plugins": [\n    { "name": "other", "version": "1.2.3" },\n    { "name": "codello", "version": "1.2.3" }\n  ]\n}\n';
+  const out = withVersion(text, '1.2.3', '1.2.4', CODELLO_ENTRY);
+  assert.equal(out, text.replace('{ "name": "codello", "version": "1.2.3" }', '{ "name": "codello", "version": "1.2.4" }'));
+  assert.deepEqual(versionsOf(pluginJson('1.2.4'), out), { plugin: '1.2.4', marketplace: '1.2.4' });
 });
 
 test('prProblems refuses a changed or mismatched version', () => {
