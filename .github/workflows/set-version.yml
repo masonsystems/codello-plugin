@@ -1,0 +1,56 @@
+# Raise the plugin's patch version once after each push to main (COD-2918).
+#
+# PRs never change the version (pr-checks.yml refuses it), so two open PRs
+# can't claim the same number. Claude Code updates a marketplace install only
+# when the version rises, so every change to plugin/ that reaches main gets one.
+#
+# Each run works on the newest main, not on the commit that triggered it: when
+# two PRs merge close together, the first run bumps once for both, and the
+# second sees the version already moved since its push and does nothing. A push
+# made with GITHUB_TOKEN starts no workflow, so the bump commit doesn't trigger
+# this one again.
+name: Set plugin version
+
+on:
+  push:
+    branches: [main]
+    paths: ['plugin/**']
+
+concurrency:
+  group: set-plugin-version
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Raise the patch version and push
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch --quiet origin main
+            git reset --quiet --hard origin/main
+            version="$(node scripts/plugin-version.mjs bump-if-unchanged "$BEFORE")"
+            if [ -z "$version" ]; then
+              echo "The version already moved since $BEFORE; nothing to do."
+              exit 0
+            fi
+            git commit --quiet -am "chore: plugin $version"
+            if git push --quiet origin HEAD:main; then
+              echo "Pushed plugin $version."
+              exit 0
+            fi
+            echo "main moved during attempt $attempt; trying again."
+          done
+          exit 1

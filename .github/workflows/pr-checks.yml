@@ -1,0 +1,21 @@
+# Checks every PR runs (COD-2918).
+name: PR checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The PR leaves the plugin version alone
+        run: node scripts/plugin-version.mjs check-pr "origin/${{ github.base_ref }}"
+      - name: Unit tests
+        run: node --test tests/
