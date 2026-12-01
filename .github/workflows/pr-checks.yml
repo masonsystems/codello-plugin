@@ -1,0 +1,23 @@
+# Checks every PR runs (COD-2918).
+name: PR checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The PR leaves the plugin version alone
+        # HEAD is GitHub's merge commit; its first parent is the base the PR was
+        # merged onto, which stays right when an old run is re-run after main moved.
+        run: node scripts/plugin-version.mjs check-pr HEAD^1
+      - name: Unit tests
+        run: node --test tests/*.test.mjs

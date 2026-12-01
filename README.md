@@ -381,3 +381,7 @@ The tap is required: browsers only allow a clipboard write inside a real user ge
 chip waits until you take it, so this works fine when your phone is in your pocket. Nothing
 viewing the session means nowhere for the chip to land — open it on your phone or in a
 browser first.
+
+## Changing the plugin
+
+Leave the version alone in a pull request: don't edit `version` in `plugin/.claude-plugin/plugin.json` or `.claude-plugin/marketplace.json`. The PR check fails a PR that changes it. After each push to `main` that changes `plugin/`, the **Set plugin version** workflow (`.github/workflows/set-version.yml`) raises the patch version in both files and pushes that commit, so two open PRs never claim the same number. Claude Code updates an installed plugin only when its version rises, so every merged change still gets one. For a minor or major version, push the version change straight to `main`; the workflow sees the version already moved and adds nothing. `node --test tests/*.test.mjs` runs the script's tests.
