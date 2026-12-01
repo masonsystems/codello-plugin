@@ -18,4 +18,4 @@ jobs:
       - name: The PR leaves the plugin version alone
         run: node scripts/plugin-version.mjs check-pr "origin/${{ github.base_ref }}"
       - name: Unit tests
-        run: node --test tests/
+        run: node --test tests/*.test.mjs
