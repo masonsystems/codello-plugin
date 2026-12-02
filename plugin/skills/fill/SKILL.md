@@ -21,11 +21,11 @@ codello fill --site https://bank.example --reason "Download the September statem
 - `--browser local` is the browser on this computer; `--browser sandbox` is this session's sandbox browser container. The default, `auto`, picks the sandbox when the session has one.
 - `--timeout <seconds>` sets how long it waits for the approval: 120 by default, at most 600.
 
-Wait for the command to finish. After the user approves, it keeps waiting until the browser reports the fill, at most about a minute. `ok` means the form was filled and submitted, not that the site accepted the password, so check the page yourself.
+Wait for the command to finish. After the user approves, it keeps waiting until the browser reports the fill, at most about a minute. `ok` means the form was filled and submitted (for a passkey, that the passkey prompt was answered), not that the site accepted the sign-in, so check the page yourself.
 
 | Output | Exit code | What to do |
 |---|---|---|
-| `ok` | 0 | Check that the page is signed in. If the site then asks for a code, ask the user for it. If stderr says Codello can't report whether the fill ran, the host is older: check the page, and if the fields are empty, tell the user. |
+| `ok` | 0 | Check that the page is signed in. If the site then asks for a code, ask the user for it. If stderr says Codello can't report whether the fill ran, the host is older or restarted after the approval: leave the tab on that page, wait about 30 seconds, then check it, and if the fields are still empty, tell the user. |
 | `fill_failed` | 6 | The user approved, but the extension didn't sign in. Stderr names the reason and says whether anything was filled. Tell the user the reason, and don't run `codello fill` again for that page unless they ask you to. |
 | `denied` | 3 | The user said no. Don't ask again for this task unless they tell you to. |
 | `expired` | 4 | Nobody answered in time. Its stderr says whether the user was asked and how the card reached them. Tell the user, and run it again only if the task still needs it. |
