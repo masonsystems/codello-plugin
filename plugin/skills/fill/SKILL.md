@@ -36,6 +36,7 @@ Wait for the command to finish, then check the page yourself. `ok` means the use
 For the local browser, Codello checks the browser before it waits and fails within seconds when the browser can't fill the page. The message names the one step that is missing and ends with `Then run codello fill again`. The steps it can name:
 
 - **The extension isn't loaded in any browser profile, or is off.** The user loads it once from the folder the message names: `brave://extensions`, turn on **Developer mode**, **Load unpacked**, pick the folder. You can't do this for them; ask them with the folder path from the message. On their Mac, `codello credential-relay install` also prints the folder and the steps.
+- **The extension is loaded from a folder Codello doesn't update.** The message names the folder the browser uses and the one Codello keeps current. The user removes the extension at `brave://extensions` and loads it again from Codello's folder. Reloading the old copy doesn't help, and this step counts even when the old copy has the site enabled.
 - **The native host isn't registered with that browser.** The user runs `codello credential-relay install` at their own terminal, then quits the browser completely and opens it again.
 - **The site isn't enabled.** The user clicks the Codello Credential Relay toolbar button, enters the origin under **Site**, clicks **Enable**, and allows access in the browser's prompt.
 - **Bitwarden isn't set up, or is signed out.** The user runs `codello credential-relay bitwarden login` at the computer.
