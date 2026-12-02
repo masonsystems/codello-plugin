@@ -1,72 +1,26 @@
 # Codello plugin for Claude Code
 
-Companion slash commands for [Codello](https://codello.app), the natural-language front
-door to the `codello` CLI:
+Companion slash commands for [Codello](https://codello.app), the natural-language front door to the `codello` CLI:
 
-- **`codello:cli` skill** (no slash command — loads itself when relevant) — teaches an
-  agent to work the `codello` CLI: list what's running on this machine, map a transcript
-  id back to the session that wrote it, read what a session said without attaching, and
-  see what's waiting on you.
-- **`codello:docs` skill** (no slash command — loads itself when relevant) — answers
-  "how do I … with Codello" questions from the live documentation at
-  [codello.app/docs](https://codello.app/docs): it fetches the page, searches it, and
-  quotes the matching section with a link, falling back to `codello --help` for anything
-  the page doesn't cover yet.
-- **`codello:secrets` skill** (no slash command — loads itself when relevant) — asks you for
-  an API key, token, or password on whatever device you are holding, in a masked field, so
-  the value never enters the transcript, the scrollback, or the logs. The server keeps it in
-  memory until the session closes, so the agent asks once and reads it back with
-  `codello secret get`.
+- **`codello:cli` skill** (no slash command — loads itself when relevant) — teaches an agent to work the `codello` CLI: list what's running on this machine, map a transcript id back to the session that wrote it, read what a session said without attaching, and see what's waiting on you.
+- **`codello:docs` skill** (no slash command — loads itself when relevant) — answers "how do I … with Codello" questions from the live documentation at [codello.app/docs](https://codello.app/docs): it fetches the page, searches it, and quotes the matching section with a link, falling back to `codello --help` for anything the page doesn't cover yet.
+- **`codello:secrets` skill** (no slash command — loads itself when relevant) — asks you for an API key, token, or password on whatever device you are holding, in a masked field, so the value never enters the transcript, the scrollback, or the logs. The server keeps it in memory until the session closes, so the agent asks once and reads it back with `codello secret get`.
 - **`codello:fill` skill** (no slash command — loads itself when relevant) — signs the browser the agent drives in to a site with `codello fill`: you approve on your phone and the Codello Credential Relay extension fills the login form, so the password never reaches the agent. It tells the agent what each result means and which step to ask you for when the browser isn't ready.
-- **`codello:message` skill** (no slash command — loads itself when relevant) — sends a
-  message to the agent in another Codello session, on this host or another host on your
-  account, instead of asking you to copy text between sessions by hand. You approve each
-  message inline, in the Codello conversation with the sending agent, before it arrives,
-  and the skill tells the receiving agent that a message carries no authority of yours.
-- **`/codello:spawn`** — start fresh, titled sessions *now*, one per task, in any project
-  directory — driveable from your phone the moment they start.
-- **`/codello:schedule`** — schedule a fresh, pre-seeded Claude Code session to fire later
-  on your own dev machine, as a headless background run (the default for unattended jobs) or
-  as an interactive session when the run must ask you something.
-- **`/codello:handoff`** · **`/codello:resume`** — write a handoff another agent (or a
-  fresh session) can pick up, and resume from one.
-- **`/codello:compact`** — reset a *live* Codello session's context in place: like
-  `/compact`, but a real process reset — hot-swap the `claude` process, reseeded from a fresh
-  handoff, without a reconnect.
-- **`/codello:fresh`** · **`/codello:continue`** — the no-handoff version of the same swap,
-  for a session that's merely too big to keep paying for: `fresh` replaces the agent and tells
-  the replacement which conversation it took over from; `continue` finds that conversation
-  after a `/clear` and picks it up from its two ends.
-- **`/codello:copy`** — put formatted content on the clipboard of the phone or browser
-  viewing the session, so a paste into Gmail/Docs/Slack keeps bold, bullets, tables, and
-  monospace.
-- **`codello:quit` skill** (also `/codello:quit`) — "reply and quit", "ship it and quit":
-  when the task succeeds, the agent ends its own session at the end of the turn, so you never
-  have to go back to it. On any failure it leaves the session open and reports instead.
-- **`codello:done` skill** (also `/codello:done`) — the agent reports what the task ended as,
-  so the session's row shows a green check or a red ✕ and you learn the outcome without
-  opening it. It runs only when nothing is left for you in that session.
-- **`codello:waiting` skill** (also `/codello:waiting`) — the agent declares that the session
-  is blocked on you (a sign-in, a permission, a credential, a blocker; shown red) or waiting on
-  you (a PR to review, a question; shown amber) and what for, so the row shows that status
-  and line even while a monitor or background task of the agent's keeps the session looking
-  busy. It clears the declaration when the wait ends.
+- **`codello:message` skill** (no slash command — loads itself when relevant) — sends a message to the agent in another Codello session, on this host or another host on your account, instead of asking you to copy text between sessions by hand. You approve each message inline, in the Codello conversation with the sending agent, before it arrives, and the skill tells the receiving agent that a message carries no authority of yours.
+- **`/codello:spawn`** — start fresh, titled sessions *now*, one per task, in any project directory — driveable from your phone the moment they start.
+- **`/codello:schedule`** — schedule a fresh, pre-seeded Claude Code session to fire later on your own dev machine, as a headless background run (the default for unattended jobs) or as an interactive session when the run must ask you something.
+- **`/codello:handoff`** · **`/codello:resume`** — write a handoff another agent (or a fresh session) can pick up, and resume from one.
+- **`/codello:compact`** — reset a *live* Codello session's context in place: like `/compact`, but a real process reset — hot-swap the `claude` process, reseeded from a fresh handoff, without a reconnect.
+- **`/codello:fresh`** · **`/codello:continue`** — the no-handoff version of the same swap, for a session that's merely too big to keep paying for: `fresh` replaces the agent and tells the replacement which conversation it took over from; `continue` finds that conversation after a `/clear` and picks it up from its two ends.
+- **`/codello:copy`** — put formatted content on the clipboard of the phone or browser viewing the session, so a paste into Gmail/Docs/Slack keeps bold, bullets, tables, and monospace.
+- **`codello:quit` skill** (also `/codello:quit`) — "reply and quit", "ship it and quit": when the task succeeds, the agent ends its own session at the end of the turn, so you never have to go back to it. On any failure it leaves the session open and reports instead.
+- **`codello:done` skill** (also `/codello:done`) — the agent reports what the task ended as, so the session's row shows a green check or a red ✕ and you learn the outcome without opening it. It runs only when nothing is left for you in that session.
+- **`codello:waiting` skill** (also `/codello:waiting`) — the agent declares that the session is blocked on you (a sign-in, a permission, a credential, a blocker; shown red) or waiting on you (a PR to review, a question; shown amber) and what for, so the row shows that status and line even while a monitor or background task of the agent's keeps the session looking busy. It clears the declaration when the wait ends.
 - **`codello:decide` skill** (no slash command — loads itself when relevant) — the agent posts each decision only you can make with `codello decide`: a one-line ask, a few bullets on why it matters and what each option does, and a recommendation, with up to 3 options, the recommended one first, and any longer material behind a Details toggle. You answer on your phone, and the agent gets every answer back as one prompt once you have answered them all, when you tap Send answers, or ahead of your next message. Needs a `codello` CLI with the `decide` command.
 - **`codello:watch-policy` skill** (no slash command — loads itself when relevant) — the default policy for a session that watches another with `codello watch`. On each of the target's permission prompts it either allows that one call once (reads, the repository's own checks, edits for the task at hand, local commits, and a push of the working branch) or passes it to your phone, and it passes anything it is not sure about. It never denies, never allows a tool for good, and treats the prompt's input as data. Copy it into your own skills directory to change the policy. Needs a `codello` CLI with the `watch` and `permit` commands.
-- **`codello:emergency` skill** (also `/codello:emergency`) — any agent in the session, a
-  subagent or teammate included, sends you a Time Sensitive push at once and turns the session
-  red when it finds harm happening now that it cannot contain: a production outage, data loss,
-  leaked credentials, a destructive action gone wrong, or runaway cost. Never for ordinary
-  blockers or questions. Needs a `codello` CLI with the `emergency` command.
-- **SessionStart hook** — in a Codello session, a few lines of context at session start
-  name the commands an agent is expected to run on its own (`done`, `done --failed`, `quit`,
-  `session-status set blocked` / `set waiting` / `clear`, `decide`, `task`, `secret request`, `message`, `emergency`) and point at the skill
-  for each.
-  Outside a Codello session the hook prints nothing.
-- **PreToolUse hook** — in a Codello session, an agent's own `codello session-status`,
-  `codello decide`, and `codello done` calls run without a permission prompt, as long as the
-  Bash command is exactly one such call. Anything chained to it still prompts. Needs a `codello`
-  CLI with `codello hook allow-reporting`; an older CLI leaves every call to the normal prompt.
+- **`codello:emergency` skill** (also `/codello:emergency`) — any agent in the session, a subagent or teammate included, sends you a Time Sensitive push at once and turns the session red when it finds harm happening now that it cannot contain: a production outage, data loss, leaked credentials, a destructive action gone wrong, or runaway cost. Never for ordinary blockers or questions. Needs a `codello` CLI with the `emergency` command.
+- **SessionStart hook** — in a Codello session, a few lines of context at session start name the commands an agent is expected to run on its own (`done`, `done --failed`, `quit`, `session-status set blocked` / `set waiting` / `clear`, `decide`, `task`, `secret request`, `message`, `emergency`) and point at the skill for each. Outside a Codello session the hook prints nothing.
+- **PreToolUse hook** — in a Codello session, an agent's own `codello session-status`, `codello decide`, and `codello done` calls run without a permission prompt, as long as the Bash command is exactly one such call. Anything chained to it still prompts. Needs a `codello` CLI with `codello hook allow-reporting`; an older CLI leaves every call to the normal prompt.
 
 ## Prerequisites
 
@@ -106,45 +60,23 @@ Install a Codello CLI new enough to spawn `/codello:*`. The server relaunches th
 
 Edit any scheduled prompt of yours that names a `/codetogo:` command. The old namespace no longer resolves, so a scheduled session that asks for `/codetogo:handoff` gets nothing.
 
-The CLI installs both a `codello` and a `codetogo` binary during its own deprecation window, and this plugin calls `codello`. Its state still lives in `~/.codetogo`, so your login, snapshots, and uploads survive the rename untouched.
+The CLI installs both a `codello` and a `codetogo` binary during its own deprecation window, and this plugin calls `codello`. Newer CLIs move its state from `~/.codetogo` to `~/.codello` and leave `~/.codetogo` as a symlink to it, so your login, snapshots, and uploads survive the rename untouched.
 
 ## Working the CLI (`codello:cli` skill)
 
-A skill, not a command — it loads on its own whenever a task involves a session on this
-machine, a session id, "which agent wrote this", or a `codello` command. It exists to
-stop agents burning turns on questions the CLI answers in one call:
+A skill, not a command — it loads on its own whenever a task involves a session on this machine, a session id, "which agent wrote this", or a `codello` command. It exists to stop agents burning turns on questions the CLI answers in one call:
 
 ```bash
 codello sessions --json     # every live session: state, title, cwd, and BOTH ids
 ```
 
-If it doesn't seem to load on its own, invoke it once by hand (`Skill: codello:cli`) —
-Claude Code budgets the always-on skill listing and ranks it by recent use, so on a machine
-with a lot of skills installed a brand-new one can start out ranked too low to be offered.
-One use is enough to promote it. The plugin keeps each skill description to about 300
-characters so it takes little of that budget; see
-[Skill descriptions are cut short](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short).
+If it doesn't seem to load on its own, invoke it once by hand (`Skill: codello:cli`) — Claude Code budgets the always-on skill listing and ranks it by recent use, so on a machine with a lot of skills installed a brand-new one can start out ranked too low to be offered. One use is enough to promote it. The plugin keeps each skill description to about 300 characters so it takes little of that budget; see [Skill descriptions are cut short](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short).
 
-The load-bearing thing it teaches is that each session has **two** unrelated uuids — the
-PTY/Codello `id` and the `agentSessionId` naming the Claude/Codex transcript on disk —
-that are not interchangeable, and that neither command falls back to the other. With the
-mapping in hand, "which session produced this commit?" is a `jq` one-liner over
-`agentSessionId` instead of a grep across `~/.claude/projects`. It also covers reading a
-session's last messages without attaching to it (`codello tail`), triaging what's
-`waiting-on-you` / `blocked-on-you`, resolving an id from a *dead* session out of the
-resume snapshots, and the read-only-vs-intrusive line (`connect` attaches to a live PTY;
-`stop` kills every session on the machine).
+The load-bearing thing it teaches is that each session has **two** unrelated uuids — the PTY/Codello `id` and the `agentSessionId` naming the Claude/Codex transcript on disk — that are not interchangeable, and that neither command falls back to the other. With the mapping in hand, "which session produced this commit?" is a `jq` one-liner over `agentSessionId` instead of a grep across `~/.claude/projects`. It also covers reading a session's last messages without attaching to it (`codello tail`), triaging what's `waiting-on-you` / `blocked-on-you`, resolving an id from a *dead* session out of the resume snapshots, and the read-only-vs-intrusive line (`connect` attaches to a live PTY; `stop` kills every session on the machine).
 
 ## Asking how to use Codello (`codello:docs` skill)
 
-A skill, not a command — it loads when you ask a usage question ("how do I pair my phone
-for end-to-end encryption?", "why am I not getting push notifications?", "what does
-`codello spawn` do?"). It answers from the published docs rather than the model's memory:
-a bundled helper fetches https://codello.app/docs, greps it, and the agent quotes the
-matching section and links it (`https://codello.app/docs#<section>`). Anything the page
-doesn't cover falls back to `codello --help` and the plugin's other skills, and the agent
-says plainly when something isn't documented instead of guessing. Same ranking caveat as
-`codello:cli`: invoke it once by hand (`Skill: codello:docs`) if it doesn't load on its own.
+A skill, not a command — it loads when you ask a usage question ("how do I pair my phone for end-to-end encryption?", "why am I not getting push notifications?", "what does `codello spawn` do?"). It answers from the published docs rather than the model's memory: a bundled helper fetches https://codello.app/docs, greps it, and the agent quotes the matching section and links it (`https://codello.app/docs#<section>`). Anything the page doesn't cover falls back to `codello --help` and the plugin's other skills, and the agent says plainly when something isn't documented instead of guessing. Same ranking caveat as `codello:cli`: invoke it once by hand (`Skill: codello:docs`) if it doesn't load on its own.
 
 ## Message another session (`codello:message` skill)
 
@@ -165,14 +97,7 @@ The skill teaches when to send one (another session holds the context, and the a
 /codello:spawn triage the support inbox in ~/src/support-bot, and bump deps in ~/src/site
 ```
 
-One fresh `claude "<prompt>"` session per task — titled for the task, started in that
-task's own project directory, detached, and live in your Codello session list immediately, so you can watch, approve, and steer each one from
-your phone (assuming `codello` is connected to the cloud — the CLI warns at spawn time if
-it isn't). Reach for it (instead of in-session team agents/subagents) when you'll drive
-the new sessions yourself, or the tasks aren't part of the current session's work — e.g.
-one planning session fanning work out across several projects. Same ground rules as
-schedule: each prompt is written self-contained (the new session has no memory of the chat
-that spawned it), and each directory should be a trusted Claude project.
+One fresh `claude "<prompt>"` session per task — titled for the task, started in that task's own project directory, detached, and live in your Codello session list immediately, so you can watch, approve, and steer each one from your phone (assuming `codello` is connected to the cloud — the CLI warns at spawn time if it isn't). Reach for it (instead of in-session team agents/subagents) when you'll drive the new sessions yourself, or the tasks aren't part of the current session's work — e.g. one planning session fanning work out across several projects. Same ground rules as schedule: each prompt is written self-contained (the new session has no memory of the chat that spawned it), and each directory should be a trusted Claude project.
 
 ## Schedule
 
@@ -182,11 +107,7 @@ that spawned it), and each directory should be a trusted Claude project.
 /codello:schedule remove nightly-review
 ```
 
-A scheduled run is a **fresh** `claude "<prompt>"` in the chosen directory — it inherits
-that dir's files/tools/creds but has **no memory** of the chat that created it, so the
-prompt is always written to be self-contained. The directory must be a trusted Claude
-project (open Claude there once and accept the trust dialog), and `codello` must be
-running for the schedule to fire.
+A scheduled run is a **fresh** `claude "<prompt>"` in the chosen directory — it inherits that dir's files/tools/creds but has **no memory** of the chat that created it, so the prompt is always written to be self-contained. The directory must be a trusted Claude project (open Claude there once and accept the trust dialog), and `codello` must be running for the schedule to fire.
 
 ### Background runs
 
@@ -204,97 +125,33 @@ Read the results with `codello schedule runs` (add `-n <name>` for one schedule)
 
 ## Quit when done
 
-Tell an agent to do something *and quit* — "send the reply and quit", "close COD-123 and quit",
-"ship it, then close this session" — and, if the task fully succeeds, it runs `codello quit`
-as its last tool call and ends the turn. The session closes after the final reply is written:
-it leaves every list with no red dot and no push, sits in the recently-closed list (Cmd-Shift-T
-brings it back intact for 10 seconds, a reopen `--resume`s it after that), and the transcript
-stays readable with `codello history`.
+Tell an agent to do something *and quit* — "send the reply and quit", "close COD-123 and quit", "ship it, then close this session" — and, if the task fully succeeds, it runs `codello quit` as its last tool call and ends the turn. The session closes after the final reply is written: it leaves every list with no red dot and no push, sits in the recently-closed list (Cmd-Shift-T brings it back intact for 10 seconds, a reopen `--resume`s it after that), and the transcript stays readable with `codello history`.
 
-The quit is conditional on success. A failed test, a PR that won't merge, a bounced email, a
-question the agent needs answered — any of these and the session stays open with a normal report.
+The quit is conditional on success. A failed test, a PR that won't merge, a bounced email, a question the agent needs answered — any of these and the session stays open with a normal report.
 
 ## Report the outcome
 
-An agent that finishes with nothing left for you runs `codello done`, or `codello done --failed`
-when the task cannot be completed as asked. The session's row shows a green check or a red ✕ with
-a one-line summary, a failure sends you a push, and a done session closes itself after 24 hours
-unless you open it or type in it. The same rule as quit applies: an open pull request, a follow-up,
-a question, or a decision means the session ends with an ordinary report instead.
+An agent that finishes with nothing left for you runs `codello done`, or `codello done --failed` when the task cannot be completed as asked. The session's row shows a green check or a red ✕ with a one-line summary, a failure sends you a push, and a done session closes itself after 24 hours unless you open it or type in it. The same rule as quit applies: an open pull request, a follow-up, a question, or a decision means the session ends with an ordinary report instead.
 
 ## Say the session is blocked or waiting on you
 
-An agent asks you for something with exactly one command, and that command alone shows the
-session waiting and sends the push: `codello ask`, `codello decide`, `codello task`, or
-`codello secret request`. It never sets a status after one of them, unless the output of
-`codello secret request` tells it to. For something with no card,
-an agent that ends a turn with its work stopped until you act runs
-`codello session-status set blocked -m "<what you have to do>"`, which shows red like a
-permission prompt, and an agent that ends a turn on something you must read or do runs
-`codello session-status set waiting -m "<what you can do>"`, which shows amber. Codello infers a session's
-state from hooks, and a session with a `Monitor`, a background task, or a dev server still
-running reads as busy no matter what the agent's reply says, so before this the wait was
-invisible until you opened the session. The declaration outranks the inference: the row shows
-the red blocked or amber waiting status with the agent's line, you get one push carrying it, and nothing the agent
-does afterward moves it. Your reply retires it, as do dismissing the session from the
-dashboard, `codello session-status clear`, and `codello done`. The skill tells the agent to set `blocked` for access or a
-permission it cannot grant, or a blocker only you can clear, and `waiting` for a
-PR awaiting review or findings or a report you have to read. It clears the
-declaration when the wait ends another way, and never runs it in the same turn as `done`. When the
-Codello server or CLI is too old for `blocked`, the agent sets `waiting` with the same line.
+An agent asks you for something with exactly one command, and that command alone shows the session waiting and sends the push: `codello ask`, `codello decide`, `codello task`, or `codello secret request`. It never sets a status after one of them, unless the output of `codello secret request` tells it to. For something with no card, an agent that ends a turn with its work stopped until you act runs `codello session-status set blocked -m "<what you have to do>"`, which shows red like a permission prompt, and an agent that ends a turn on something you must read or do runs `codello session-status set waiting -m "<what you can do>"`, which shows amber. Codello infers a session's state from hooks, and a session with a `Monitor`, a background task, or a dev server still running reads as busy no matter what the agent's reply says, so before this the wait was invisible until you opened the session. The declaration outranks the inference: the row shows the red blocked or amber waiting status with the agent's line, you get one push carrying it, and nothing the agent does afterward moves it. Your reply retires it, as do dismissing the session from the dashboard, `codello session-status clear`, and `codello done`. The skill tells the agent to set `blocked` for access or a permission it cannot grant, or a blocker only you can clear, and `waiting` for a PR awaiting review or findings or a report you have to read. It clears the declaration when the wait ends another way, and never runs it in the same turn as `done`. When the Codello server or CLI is too old for `blocked`, the agent sets `waiting` with the same line.
 
-Claude Code, Codex, and Cursor sessions can declare a status. A Cursor session needs a
-Codello CLI restarted after [COD-1539](https://linear.app/masonsystems/issue/COD-1539/), and
-its declaration fires when an interactive turn completes; a `cursor-agent --print` run never
-fires it.
+Claude Code, Codex, and Cursor sessions can declare a status. A Cursor session needs a Codello CLI restarted after [COD-1539](https://linear.app/masonsystems/issue/COD-1539/), and its declaration fires when an interactive turn completes; a `cursor-agent --print` run never fires it.
 
 ## Raise an emergency
 
-An agent that finds harm happening now and cannot fix or contain it itself runs
-`codello emergency -m "<what is broken and its impact; what it did>"`: a production outage, data
-loss or corruption, leaked credentials, a destructive action that went wrong, or runaway cost,
-whether the agent caused it or found it. You get a Time Sensitive push on your phone and desktop
-at once, and the session turns red. Unlike `done` and `session-status`, any agent in the session
-may run it, including a subagent or teammate, and it fires immediately rather than at the end of
-the turn. The server sends at most one push per session in any 5 minutes; a repeat inside that
-window only replaces the message on the red row. That limit is held in memory, so a host restart
-resets it. The red status stays up until you type in the session, bring it on screen after it was
-off screen, mark it read, select an answer, snooze it, or press Esc in it; a reconnect or a
-`codello restart` does not clear it. A message over 500 characters is cut to the first 500, and
-the CLI tells the agent so. The skill tells the
-agent to contain what it safely can first, raise the alert once, keep working on mitigation, and
-never use it for blockers, questions, failing tests, or finished work. The `emergency` command
-ships in the `codello` CLI ([COD-1655](https://linear.app/masonsystems/issue/COD-1655/let-an-agent-raise-an-emergency-alert-with-codello-emergency)).
+An agent that finds harm happening now and cannot fix or contain it itself runs `codello emergency -m "<what is broken and its impact; what it did>"`: a production outage, data loss or corruption, leaked credentials, a destructive action that went wrong, or runaway cost, whether the agent caused it or found it. You get a Time Sensitive push on your phone and desktop at once, and the session turns red. Unlike `done` and `session-status`, any agent in the session may run it, including a subagent or teammate, and it fires immediately rather than at the end of the turn. The server sends at most one push per session in any 5 minutes; a repeat inside that window only replaces the message on the red row. That limit is held in memory, so a host restart resets it. The red status stays up until you type in the session, bring it on screen after it was off screen, mark it read, select an answer, snooze it, or press Esc in it; a reconnect or a `codello restart` does not clear it. A message over 500 characters is cut to the first 500, and the CLI tells the agent so. The skill tells the agent to contain what it safely can first, raise the alert once, keep working on mitigation, and never use it for blockers, questions, failing tests, or finished work. The `emergency` command ships in the `codello` CLI ([COD-1655](https://linear.app/masonsystems/issue/COD-1655/let-an-agent-raise-an-emergency-alert-with-codello-emergency)).
 
 ## What every agent is told at session start
 
-The plugin ships a `SessionStart` hook (`hooks/hooks.json`, `scripts/session-start.sh`). Inside
-a Codello session it adds a few lines of context naming the commands the agent is expected to
-run on its own and when: `done` and `done --failed`, `quit`, `session-status set blocked`,
-`set waiting`, and `clear`, `decide`, `secret request`, `message`, and `emergency`, each
-pointing at its skill. This is the deterministic layer:
-skills load when Claude Code decides they are relevant, and on a machine with many skills a
-new one can rank too low to be offered, so the hook makes sure the commands are named even
-when no skill loads. It is a no-op when `CODELLO_SESSION` (or the older `CODETOGO_SESSION`)
-is unset or `codello` is not on `PATH`, so the plugin adds nothing to an unrelated Claude
-session.
+The plugin ships a `SessionStart` hook (`hooks/hooks.json`, `scripts/session-start.sh`). Inside a Codello session it adds a few lines of context naming the commands the agent is expected to run on its own and when: `done` and `done --failed`, `quit`, `session-status set blocked`, `set waiting`, and `clear`, `decide`, `secret request`, `message`, and `emergency`, each pointing at its skill. This is the deterministic layer: skills load when Claude Code decides they are relevant, and on a machine with many skills a new one can rank too low to be offered, so the hook makes sure the commands are named even when no skill loads. It is a no-op when `CODELLO_SESSION` (or the older `CODETOGO_SESSION`) is unset or `codello` is not on `PATH`, so the plugin adds nothing to an unrelated Claude session.
 
 ## Reporting commands run without a prompt
 
-The plugin also ships a `PreToolUse` hook on Bash (`scripts/allow-reporting.sh`). The plugin
-tells every agent to run `codello session-status`, `codello decide`, and `codello done`, and
-each one only reports to you, yet an allow rule such as `Bash(codello session-status *)` misses
-some of them: Claude Code splits a command at a `;` even inside a quoted `-m` message, so
-`-m "Reboots done; tonight's run starts at 6:15 PM CST."` prompts. The hook asks the `codello`
-CLI (`codello hook allow-reporting`), which allows the call only when the whole command is one
-`session-status`, `decide`, or `done` call: no backtick, no `$` outside single quotes, no
-unquoted `;`, `&`, `|`, `(`, `)`, `<`, or `>`, at most a trailing `2>&1 | tail -N` or `| head -N`, and, for `decide`
-only, one heredoc body. Anything else gets no decision and goes through the normal permission
-flow, and your deny and ask rules still apply.
+The plugin also ships a `PreToolUse` hook on Bash (`scripts/allow-reporting.sh`). The plugin tells every agent to run `codello session-status`, `codello decide`, and `codello done`, and each one only reports to you, yet an allow rule such as `Bash(codello session-status *)` misses some of them: Claude Code splits a command at a `;` even inside a quoted `-m` message, so `-m "Reboots done; tonight's run starts at 6:15 PM CST."` prompts. The hook asks the `codello` CLI (`codello hook allow-reporting`), which allows the call only when the whole command is one `session-status`, `decide`, or `done` call: no backtick, no `$` outside single quotes, no unquoted `;`, `&`, `|`, `(`, `)`, `<`, or `>`, at most a trailing `2>&1 | tail -N` or `| head -N`, and, for `decide` only, one heredoc body. Anything else gets no decision and goes through the normal permission flow, and your deny and ask rules still apply.
 
-The hook does nothing outside a Codello session or when it cannot find `codello`. A `codello`
-CLI older than 1.3.2 has no `hook allow-reporting`; the hook then prints nothing and exits 0,
-so every call prompts as it did before, until the CLI is updated.
+The hook does nothing outside a Codello session or when it cannot find `codello`. A `codello` CLI older than 1.3.2 has no `hook allow-reporting`; the hook then prints nothing and exits 0, so every call prompts as it did before, until the CLI is updated.
 
 ## The Codello bridge mod
 
@@ -306,13 +163,11 @@ In a session Codello started, the host gives the session its own Unix socket and
 
 In a session Codello did not start, such as one from the Claude Desktop app, a `claude` in a terminal, or the editor extension, there are no such variables, so the mod looks for a running host itself. It posts the session's id and working directory to the host's discovery socket, `bridge/ambient.sock` under the Codello config directory (`CODELLO_CONFIG_DIR`, else `~/.codetogo`), and the host answers with a socket and token for that session alone. With no host on the machine that one call fails at once, because the socket file does not exist, and the mod does nothing else; it asks again at the start of each turn, so a host you start later picks the session up. A hello that gets no answer within 1.5 seconds counts as no host, so a wedged host cannot hold up a turn. If the host restarts, the mod notices when its polls fail and, once their backoff tops out after about 13 seconds, asks the discovery socket again. `/clear` starts a new conversation under a new session id, so the mod lets its link go and asks again at the next turn start.
 
-Every hook passes its event on, and a host that is down or refuses a call never fails a turn: a Codello host types the send into the terminal instead.
-Check it with `claude plugin validate plugin` and `claude plugin test plugin`.
+Every hook passes its event on, and a host that is down or refuses a call never fails a turn: a Codello host types the send into the terminal instead. Check it with `claude plugin validate plugin` and `claude plugin test plugin`.
 
 ## Handoff, resume & compact
 
-Transfer context across a boundary — a new agent, a new session, or a fresh process under
-the *same* live session:
+Transfer context across a boundary — a new agent, a new session, or a fresh process under the *same* live session:
 
 ```
 /codello:handoff            # write .claude/tmp/HANDOFF.md (add `quick` for the essentials)
@@ -322,42 +177,15 @@ the *same* live session:
 /codello:continue [id]      # after a /clear: find and pick up the conversation that ran here
 ```
 
-`handoff` and `resume` are tool-agnostic — the handoff is a plain `HANDOFF.md` any AI coding
-agent can read, kept in the gitignored `.claude/tmp/` and treated as a one-shot baton
-(`resume` deletes a default handoff the moment it reads it).
+`handoff` and `resume` are tool-agnostic — the handoff is a plain `HANDOFF.md` any AI coding agent can read, kept in the gitignored `.claude/tmp/` and treated as a one-shot baton (`resume` deletes a default handoff the moment it reads it).
 
-`compact` is Codello-native: inside a Codello-owned session (a `codello claude` session, the
-web "new session" button, or a scheduled run) it writes a handoff and arms an **in-place
-process swap**. At the next idle boundary the old `claude` is killed and
-`claude /codello:resume <path>` takes its place under the same PTY — same session id,
-viewers, phone entry, terminal pane, and scrollback. It's `/compact`, but the reset is a real
-new process (a true near-zero context reset) and the client sees no reconnect, only new
-output. Reach for it when the context is *polluted*, not merely long.
+`compact` is Codello-native: inside a Codello-owned session (a `codello claude` session, the web "new session" button, or a scheduled run) it writes a handoff and arms an **in-place process swap**. At the next idle boundary the old `claude` is killed and `claude /codello:resume <path>` takes its place under the same PTY — same session id, viewers, phone entry, terminal pane, and scrollback. It's `/compact`, but the reset is a real new process (a true near-zero context reset) and the client sees no reconnect, only new output. Reach for it when the context is *polluted*, not merely long.
 
-Both `handoff` and `compact` take a **background inventory** first: every `Monitor` and
-background `Bash` task the session started and never saw finish, read out of the transcript
-with its command intact. The swap kills the outgoing `claude` with `killProcessTree`, so a
-monitor watching a deploy or a poll loop waiting on CI dies with it, and the fresh process
-has no way to learn it existed. The inventory goes into the handoff under
-`## Background Tasks` with a keep-or-drop call per task, and `resume` re-arms the keepers
-before it touches the work. Claude Code's own `/compact` leaves those processes running but
-stops delivering their notifications, which looks identical to nothing having happened.
+Both `handoff` and `compact` take a **background inventory** first: every `Monitor` and background `Bash` task the session started and never saw finish, read out of the transcript with its command intact. The swap kills the outgoing `claude` with `killProcessTree`, so a monitor watching a deploy or a poll loop waiting on CI dies with it, and the fresh process has no way to learn it existed. The inventory goes into the handoff under `## Background Tasks` with a keep-or-drop call per task, and `resume` re-arms the keepers before it touches the work. Claude Code's own `/compact` leaves those processes running but stops delivering their notifications, which looks identical to nothing having happened.
 
-`fresh` is the same swap with the handoff step deleted, for when the context is merely
-*expensive*: a session so large its cache has expired, where the work is fine and the only
-problem is the price of the next turn. The dying agent writes nothing — it arms the swap and
-stops — and the replacement is handed the id of the conversation it took over from, which it
-reads at fresh-context prices. A handoff is better context than a transcript, but writing one
-costs a turn in the most expensive session you have; `fresh` is the trade for when that turn
-is the thing you're avoiding.
+`fresh` is the same swap with the handoff step deleted, for when the context is merely *expensive*: a session so large its cache has expired, where the work is fine and the only problem is the price of the next turn. The dying agent writes nothing — it arms the swap and stops — and the replacement is handed the id of the conversation it took over from, which it reads at fresh-context prices. A handoff is better context than a transcript, but writing one costs a turn in the most expensive session you have; `fresh` is the trade for when that turn is the thing you're avoiding.
 
-`continue` is the same pickup, for when you've *already* cleared. Claude Code starts a brand-new
-conversation and a brand-new transcript on `/clear`, with nothing in either file pointing back
-at the one it replaced — the shared Codello session is the only surviving link, so the agent
-can't find the work on its own. `/codello:continue` asks Codello which conversations have run
-here, then reads the chosen one's opening ask and last turns. Run it bare and it picks; pass an
-id and it takes that one. It never reloads the whole conversation — that's `claude --resume`,
-and it's the cost you were escaping.
+`continue` is the same pickup, for when you've *already* cleared. Claude Code starts a brand-new conversation and a brand-new transcript on `/clear`, with nothing in either file pointing back at the one it replaced — the shared Codello session is the only surviving link, so the agent can't find the work on its own. `/codello:continue` asks Codello which conversations have run here, then reads the chosen one's opening ask and last turns. Run it bare and it picks; pass an id and it takes that one. It never reloads the whole conversation — that's `claude --resume`, and it's the cost you were escaping.
 
 ## Copy
 
@@ -366,21 +194,11 @@ and it's the cost you were escaping.
 /codello:copy the release notes, as an email
 ```
 
-The agent runs on your dev machine, but the clipboard it writes is the one on the device
-**viewing the session**. The agent writes plain markdown; the CLI converts it to email-ready
-HTML (Gmail's Arial 14px, real bullets and tables, monospace for commands), sends it down the
-session's own encrypted pipe, and a chip appears over your terminal. One tap on **Copy** puts
-it on your clipboard — both a rich and a plain flavor, so a paste into Gmail, Docs, or Slack
-keeps the formatting while a paste into a plain editor still reads.
+The agent runs on your dev machine, but the clipboard it writes is the one on the device **viewing the session**. The agent writes plain markdown; the CLI converts it to email-ready HTML (Gmail's Arial 14px, real bullets and tables, monospace for commands), sends it down the session's own encrypted pipe, and a chip appears over your terminal. One tap on **Copy** puts it on your clipboard — both a rich and a plain flavor, so a paste into Gmail, Docs, or Slack keeps the formatting while a paste into a plain editor still reads.
 
-Headings, bold/italic, inline and fenced code, nested bullet and numbered lists, pipe tables
-with column alignment, links, and horizontal rules all carry over. Converting in the CLI
-rather than the agent is what makes this one turn instead of two.
+Headings, bold/italic, inline and fenced code, nested bullet and numbered lists, pipe tables with column alignment, links, and horizontal rules all carry over. Converting in the CLI rather than the agent is what makes this one turn instead of two.
 
-The tap is required: browsers only allow a clipboard write inside a real user gesture. The
-chip waits until you take it, so this works fine when your phone is in your pocket. Nothing
-viewing the session means nowhere for the chip to land — open it on your phone or in a
-browser first.
+The tap is required: browsers only allow a clipboard write inside a real user gesture. The chip waits until you take it, so this works fine when your phone is in your pocket. Nothing viewing the session means nowhere for the chip to land — open it on your phone or in a browser first.
 
 ## Changing the plugin
 
