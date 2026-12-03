@@ -179,6 +179,7 @@ An agent running inside a Codello session has `CODELLO_SESSION` set to its own *
 ```bash
 codello rename "Fix flaky auth test"    # retitle this session in the user's list
 codello snooze [until-wake|1h|4h|8h|clear]  # stop surfacing this session as waiting
+codello star [on|off]                   # keep this session at the top of the user's list, or take the star off
 codello push-level only-when-waiting    # push only when this session needs the user (also: follow, muted)
 codello copy --md notes.md              # rich text → the clipboard of the device viewing this session
 codello copy --md notes.md --session <pty-id>   # ...or aim it at another session
@@ -187,6 +188,8 @@ codello copy --secret --file key.txt    # an existing secret as a masked chip; p
 ```
 
 `snooze` is for when you've armed a wait Codello can't see — a cron, a CI run, a promised follow-up — so the session doesn't sit in the user's list looking like it needs them.
+
+Run `codello star` only when the user's instructions ask for it, for example a session whose `CLAUDE.md` says to star itself at startup. The star is the user's way to pin a session; never star a session to get the user's attention. Starring clears a snooze. An older Codello host answers that it is too old to star sessions; carry on without it.
 
 When this session runs on timers or wake-ups and its routine turn end shouldn't push, run `codello push-level only-when-waiting`; permission prompts, questions, and declared waits still push. An older Codello host answers that it needs an update; carry on without it.
 
