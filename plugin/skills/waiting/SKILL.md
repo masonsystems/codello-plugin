@@ -140,7 +140,7 @@ codello task --where mac --link https://github.com/organizations/acme/settings/a
 
 - When the user taps **Done**, your next prompt is the line `The user finished a task you gave them:` followed by `Done: <the task>`. Check that it worked before you go on.
 - When the user taps **Can't do it**, the task is closed and your next prompt is the line `The user can't do a task you gave them:` followed by `Can't do: <the task>`. On a current host the line usually carries their reason and note, as `Can't do: <the task> (reason: The steps don't match; note: …).`, followed by one sentence that says what the reason asks of you. Act on it instead of asking why:
-  - **Not at the Mac**: carry on with what you can do without the Mac, and post the task again only once they are back.
+  - **Not at the Mac**: carry on with what you can do without the Mac, and post the task again only once they are back. On a host run by the Mac app, this reason parks the task instead of closing it: your next prompt is `The user parked a task you gave them until they are back at the Mac:` followed by `Parked: <the task> (reason: Not at the Mac).`, with their note after the reason when they wrote one. A parked task stays open, and Codello shows it to them again the next time they use the Mac, so don't post it again. Carry on without it, or end your turn and wait for its `Done:` or `Can't do:` line.
   - **The steps don't match**: the steps don't match what they see. Check what is really there, then post corrected steps or find another way.
   - **Later**: carry on with other work and post the task again later.
   - With no reason, don't post the same task again. Find another way to finish the work, or ask the user what to do next. A note, when there is one, says more.
