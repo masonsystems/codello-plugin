@@ -214,6 +214,7 @@ codello permit <id> allow                                # as a watcher, allow o
 codello secret list                                      # names of the credentials this session holds (skill: secrets)
 codello secret request "GitHub token" --reason "Deploy"  # ask for a credential without it entering the chat (skill: secrets)
 TOKEN="$(codello secret get "GitHub token")"             # use a held credential; only ever inside $(…) (skill: secrets)
+codello secret withdraw "GitHub token"                   # take back a request you no longer need; --all for every one (skill: secrets)
 codello message api-server "<self-contained text>"       # message another session's agent; the user approves it (skill: message)
 ```
 
