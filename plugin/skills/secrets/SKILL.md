@@ -100,11 +100,28 @@ Every ending is explicit and exits non-zero, so you can branch on it:
 | Ending | What it means | What to do |
 |--------|---------------|------------|
 | `Declined` | The user chose not to provide it | Stop asking. Say what you cannot do without it. |
-| `Timed out ..., but the request is still open` (exit 3) | Nobody answered within the window (default 10 minutes, maximum 30). The request stays on the user's devices, and the CLI sets the session to waiting unless it runs inside a subagent | End your turn and do not ask again. When the user sends it (or each name still open), Codello types a line into the session that says how to read it, usually `"$(codello secret get NAME)"`; continue from there. If the output says to set waiting yourself, run the command it gives first. If Codello restarts before the user answers, the request is gone; ask again. |
+| `Timed out ..., but the request is still open` (exit 3) | Nobody answered within the window (default 10 minutes, maximum 30). The request stays on the user's devices, and the CLI sets the session to waiting unless it runs inside a subagent | End your turn and do not ask again. If you get the credential another way first, withdraw the request (see the next section). When the user sends it (or each name still open), Codello types a line into the session that says how to read it, usually `"$(codello secret get NAME)"`; continue from there. If the output says to set waiting yourself, run the command it gives first. If Codello restarts before the user answers, the request is gone; ask again. |
 | `Timed out` (exit 1) | Nobody answered, and an older Codello server ended the request | Say you are blocked and what you need; do not loop. |
 | `The session closed` | The session went away while waiting | Nothing to do. |
+| `The request for … was withdrawn` | This session ran `codello secret withdraw` for it while the command waited | Nothing to do. |
 
 Do not retry a decline. The user answered. A declined `--refresh` leaves the old value in place.
+
+## Take a request back when you no longer need it
+
+A request that timed out with exit 3 stays on the user's devices, and the session keeps saying "Answer the … secret request". If the credential then reaches you another way (a file, the environment, another session), or the task no longer needs it, withdraw the request in the same turn, before you go on:
+
+```bash
+codello secret withdraw "GitHub token"
+codello secret withdraw "Stripe key" "Webhook secret"
+codello secret withdraw --all
+```
+
+Name each secret as you asked for it; case, spaces, and underscores do not matter. `--all` withdraws every request this session has open. The prompt leaves the user's devices, and the waiting line is cleared, or reworded to the requests still open. In a prompt that asked for several names, only the fields you withdraw go. Never leave a request open for a credential you already have, and never ask the user to decline it for you.
+
+The command exits 0 and prints what it withdrew and what is still open. It exits 1 and withdraws nothing when a name has no open request on this session, and says why for each such name: the user already sent it (read it with `codello secret get`), declined it, or it was already withdrawn. A `codello secret request` still waiting on the name in another process exits 1 and says the request was withdrawn. Don't run `codello session-status clear` for this; withdrawing clears the line.
+
+On an older Codello server the command exits 1 with "This Codello server cannot withdraw a secret request yet" and nothing changes; say in your reply that the user can decline the prompt.
 
 ## Commands and options
 
@@ -114,13 +131,14 @@ Do not retry a decline. The user answered. A declined `--refresh` leaves the old
 | `codello secret request "NAME"` | Ask the user, or return at once if the session holds `NAME`. Name it in plain words, quoted |
 | `codello secret request "NAME 1" "NAME 2" …` | Ask for up to 10 names in one prompt |
 | `codello secret get "NAME"` | The value, for `$(…)` only. Matches regardless of case, spaces, and underscores |
+| `codello secret withdraw "NAME" …` | Take back open requests you no longer need; `--all` for every one |
 
 | `secret request` flag | Purpose |
 |------|---------|
 | `--reason <text>` | What the secret is for, with an `https://` link to the page that creates it, in Markdown, shown above the field |
 | `--refresh` | Ask the user even if the session holds the name, and replace it |
 | `--timeout <seconds>` | How long to wait (default 600, capped at 1800) |
-| `--session <id>` | Target another session; defaults to the one you are running in. `get` and `list` take it too |
+| `--session <id>` | Target another session; defaults to the one you are running in. `get`, `list`, and `withdraw` take it too |
 
 ## How long a secret lasts
 
