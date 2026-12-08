@@ -38,8 +38,10 @@ codello quit
 Expect:
 
 ```
-Session quit armed. The next time this session goes idle, it will close.
+Session quit armed. The next time this session goes idle, it will close. To keep it open, run: codello quit --cancel
 ```
+
+(Older CLIs print only the first sentence.)
 
 Then write a one- or two-line final reply naming what was done and where it lives (the PR URL, the ticket, the message you sent), and end the turn. The close fires on the Stop hook, so your reply is recorded first and an in-flight turn is never cut off.
 
@@ -47,6 +49,18 @@ Nothing is armed until that line prints. If the command prints anything else, re
 
 - `Not in a Codello session`: Codello did not spawn this PTY. Only a `codello claude` session, the web "new session" button, or a scheduled session can quit itself; a bare `claude` that Codello merely sees via hooks cannot.
 - `Codello is not running on this host` (older CLIs print `Server not running`): Codello is down on this host, so there is nothing to close the session. Finish normally.
+
+## Take a quit back
+
+If you armed the quit and then find the task did not succeed, or something now needs the user, run this before your turn ends, also with `dangerouslyDisableSandbox: true`:
+
+```bash
+codello quit --cancel
+```
+
+It prints `Session quit canceled.` followed by why the session stays open, or `No quit was armed for this session; it stays open.` Either way the session stays open. A host older than the CLI answers `Failed to cancel the session quit`; report that line, because the quit is still armed.
+
+A message the user sends after you armed the quit, or in the 10 seconds after it fired, already cancels it, so you need nothing for that. Answer the message. If the user still wants the session closed after your answer, run `codello quit` again.
 
 ## What the user sees
 
