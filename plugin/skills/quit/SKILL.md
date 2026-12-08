@@ -58,7 +58,7 @@ If you armed the quit and then find the task did not succeed, or something now n
 codello quit --cancel
 ```
 
-It prints `Session quit canceled.` followed by why the session stays open, or `No quit was armed for this session; it stays open.` Either way the session stays open. A host older than the CLI answers `Failed to cancel the session quit`; report that line, because the quit is still armed.
+It prints `Session quit canceled.` followed by why the session stays open, or `No quit was armed for this session; it stays open.` Either way the session stays open. Anything else means the quit is still armed, so report the line and tell the user the session will close when your turn ends: a host older than the CLI answers `Failed to cancel the session quit`, and a CLI older than `--cancel` answers `error: unknown option '--cancel'`.
 
 A message the user sends after you armed the quit, or in the 10 seconds after it fired, already cancels it, so you need nothing for that. Answer the message. If the user still wants the session closed after your answer, run `codello quit` again.
 
