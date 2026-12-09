@@ -128,6 +128,8 @@ Otherwise the user is describing **what** to do and **when**. Do this:
    PROMPT
    ```
 
+   **End an interactive prompt with `codello done`, never `codello quit`.** A session a schedule started closes itself a few seconds after its `codello done`, and `codello sessions --done` keeps its report for a day. It stays open when the run fails, when the report gives the user a step with `--next`, when the run ends on `codello session-status set waiting` for a report the user has to read, or when the user typed in it, answered it, or had it open during the run.
+
    **Write a background prompt for a run nobody is watching.** Say so in the prompt itself: never ask the user a question, never wait for input, and choose a reasonable default instead of pausing on an ambiguity.
 
    - **Make the final message the result.** Tell the run to end with a message whose first sentence says whether the check passed or failed and what it found. Only the first 200 characters show on the run's row, so put the verdict there, not a preamble. Tell the run to name every action that was blocked or skipped and what that left unchecked, because a blocked action does not always fail the run. A background prompt that ends with "let me know if you want me to…" has wasted the run.
