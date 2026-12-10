@@ -52,22 +52,22 @@ The check reads only Brave, Chrome, and Chromium. When the user says the extensi
 Never ask the user for a one-time code in the chat, and never type one yourself. Codello fills it without you seeing it.
 
 - **After a password fill.** When the login the user approved holds the site's authenticator key, Codello fills and submits the code page in the same tab for 3 minutes after the password. Stderr after `ok` says whether it filled the code, found the page but couldn't fill it, or is still watching the tab. While it is watching, wait for the code page; don't reload it.
-- **Any other code.** When the page asks for a code that Codello didn't fill, start this in the background right away, and don't reload the page:
+- **Any other code.** When the page asks for a code that Codello didn't fill, start this in the background right away. Don't reload a code page that loaded in the last 3 minutes, because Codello offers it as it is; when stderr says to reload the page, do so:
 
   ```bash
   codello fill --site https://bank.example --code --reason "Finish signing in to download the statement" &
   ```
 
-  When the site first asks where to send the code (text or email), start `codello fill --code` before you click **Send**. The user enters the code on their phone, or picks the code from Bitwarden, and the extension fills and submits it. The outputs and exit codes are the same as for a password fill; `ok` means the code was submitted, not that the site accepted it, so check the page. `--code` can't be combined with `--passkey`.
+  When the site first asks where to send the code (text or email), start `codello fill --code` before you click **Send**. The user enters the code on their phone, or picks the code from Bitwarden, and the extension fills and submits it. The outputs and exit codes are the same as for a password fill; `ok` means the code was submitted, not that the site accepted it, so check the page. One exception to the `fill_failed` row: when stderr says to run `codello fill --code` again, as it does when the host lost an approved code request, run it once more. `--code` can't be combined with `--passkey`.
 
-If `codello fill --code` says the host is too old for `--code`, tell the user that their host needs an upgrade and `codello restart`, and ask with `codello ask` how they want to finish signing in.
+If `codello fill --code` says the host is too old for `--code`, tell the user that their host needs an upgrade and `codello restart`, and post `codello task "Enter the sign-in code in the browser on <origin>" --where mac` so they finish the sign-in themselves. Never ask for the code, and never accept or type a code the user sends in an answer.
 
 ## When no page reaches Codello
 
 For the local browser, a request that no page on the site reaches within 45 seconds ends `cancelled`, before the user is asked. Its stderr says what to check:
 
 - The tab is on the site itself, not a redirect to another origin. Navigate to the origin you passed, or run `codello fill` again with the origin the login page is on.
-- The page loaded after the request started. Reload it right after you start `codello fill`.
+- The page loaded after the request started. Reload it right after you start `codello fill`. For a code page, reload it and run `codello fill --code` again.
 - The extension is loaded in the browser you drive. A browser an automation tool starts with its own profile doesn't have it unless it was loaded there.
 - When stderr says the extension hasn't spoken to Codello, the user clicks **Test connection** on the extension's options page. If it says `Specified native messaging host not found`, they run `codello credential-relay install` and quit and reopen the browser.
 
