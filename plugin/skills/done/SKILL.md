@@ -84,7 +84,7 @@ Do not use `--failed` for work you merely have not finished yet, or for a task t
 
 | Command | Indicator | Push | Session |
 |---|---|---|---|
-| `codello done` | Green check | None — the check is there when they next look | Closes itself after 24 hours, unless the user types in it. A session a schedule started closes a few seconds after the turn ends instead, unless the user typed in it, answered it, or had it open during the run, or the report has `--next` |
+| `codello done` | Green check | None — the check is there when they next look | Closes itself after 24 hours, unless the user types in it. A session started by a job added with `--close-after-done` closes a few seconds after the turn ends instead, unless the user typed in it, answered it, or had it open during the run, or the report has `--next` |
 | `codello done --failed` | Red ✕ | `Failed · <session>`, with your summary as the body | Stays open |
 | `codello done` in a task | Green check and the report card | `Done · <session>`, with your summary as the body | As for `codello done`; the report goes to the session that started the task |
 | `codello done --failed` in a task | Red ✕ and the report card | As for `--failed` | Stays open; the report goes to the session that started the task |
@@ -98,7 +98,7 @@ Run the command with `dangerouslyDisableSandbox: true`. The CLI talks to the loc
 Expect one of:
 
 ```
-Task reported as done. When this turn ends the session is marked done; it closes itself in 24 hours, or within seconds when a schedule started it and nobody has opened or answered it. If you post a decision card or a question before this turn ends, the done is dropped: the card already shows the session waiting, so end your turn, and run `codello done` again once the answers arrive and nothing is left for the user.
+Task reported as done. When this turn ends the session is marked done; it closes itself in 24 hours, or within seconds when its schedule was added with --close-after-done and nobody has opened or answered it. If you post a decision card or a question before this turn ends, the done is dropped: the card already shows the session waiting, so end your turn, and run `codello done` again once the answers arrive and nothing is left for the user.
 ```
 
 ```
