@@ -131,7 +131,7 @@ The quit is conditional on success. A failed test, a PR that won't merge, a boun
 
 ## Report the outcome
 
-An agent that finishes with nothing left for you runs `codello done`, or `codello done --failed` when the task cannot be completed as asked. The session's row shows a green check or a red ✕ with a one-line summary, a failure sends you a push, and a done session closes itself after 24 hours unless you open it or type in it. The same rule as quit applies: an open pull request, a follow-up, a question, or a decision means the session ends with an ordinary report instead.
+An agent that finishes with nothing left for you runs `codello done`, or `codello done --failed` when the task cannot be completed as asked. The session's row shows a green check or a red ✕ with a one-line summary, a failure sends you a push, and a done session closes itself after 24 hours unless you type in it. A session started by a scheduled job added with `--close-after-done` closes a few seconds after its `codello done` instead, and `codello sessions --done` keeps its report for a day. The same rule as quit applies: an open pull request, a follow-up, a question, or a decision means the session ends with an ordinary report instead.
 
 ## Say the session is blocked or waiting on you
 

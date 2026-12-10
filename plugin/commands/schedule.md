@@ -128,7 +128,7 @@ Otherwise the user is describing **what** to do and **when**. Do this:
    PROMPT
    ```
 
-   **End an interactive prompt with `codello done`, never `codello quit`.** Add `--close-after-done` only when the prompt reports its result somewhere the user will see it, such as an email, a message to another session, or a ticket comment; then the session closes itself a few seconds after its `codello done`, and `codello sessions --done` keeps its report for a day. Without the flag, the session stays open so the user can read what the run did: never schedule a run that writes its result only into its session with `--close-after-done`. Even with the flag, it stays open when the run fails, when the report gives the user a step with `--next`, when the run ends on `codello session-status set waiting` for a report the user has to read, or when the user typed in it, answered it, or had it open during the run.
+   **End an interactive prompt with `codello done`, never `codello quit`.** Add `--close-after-done` only when the prompt reports its result somewhere the user will see it, such as an email, a message to another session, or a ticket comment; then the session closes itself a few seconds after its `codello done`, and `codello sessions --done` keeps its report for a day. Without the flag, the session stays open so the user can read what the run did: never schedule a run that writes its result only into its session with `--close-after-done`. Even with the flag, it stays open when the run fails, when the report gives the user a step with `--next`, when the run ends on `codello session-status set waiting` for a report the user has to read, or when the user typed in it, answered it, or had it open when the done landed or when the close came due.
 
    **Write a background prompt for a run nobody is watching.** Say so in the prompt itself: never ask the user a question, never wait for input, and choose a reasonable default instead of pausing on an ambiguity.
 
@@ -140,7 +140,7 @@ Otherwise the user is describing **what** to do and **when**. Do this:
    ```bash
    codello schedule add --dry-run \
      --name <name> --cwd "<dir>" --at "<cron|ISO>" \
-     [--background] \
+     [--background] [--close-after-done] \
      --prompt-file "<scratchpad>/ctg-schedule-<name>.txt"
    ```
 
@@ -148,7 +148,7 @@ Otherwise the user is describing **what** to do and **when**. Do this:
    ```bash
    codello schedule add \
      --name <name> --cwd "<dir>" --at "<cron|ISO>" \
-     [--background] \
+     [--background] [--close-after-done] \
      --prompt-file "<scratchpad>/ctg-schedule-<name>.txt"
    ```
    Then report the name, the next run in the user's local time zone, the cwd, whether it is **background or interactive**, a one-line summary of the prompt, and where the result shows up. For a background schedule, the result is on the run's row and the **Background runs** page, and in `codello schedule runs`; a failed run sends a push and a bell notification.
