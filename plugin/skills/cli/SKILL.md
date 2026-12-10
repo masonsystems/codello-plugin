@@ -87,7 +87,7 @@ codello sessions --json | jq -r \
 
 A session that is `waiting-on-you` with `openDecisions` of 0 is waiting on something other than a card, such as a PR review or a question in its reply.
 
-**Which sessions have finished, and can they close?** `codello sessions --done` lists each live session that reads done or failed after `codello done`, with its whole report under it: the summary, tests, next step, link, and its open decision cards and questions. `--json` gives the same as `doneReport` (`status`, `summary`, `tests`, `next`, `link`, `reportedAt`) plus `openDecisions` and `openQuestions` on each row. Read every report before you close anything, then close the ones that need nothing more in one command:
+**Which sessions have finished, and can they close?** `codello sessions --done` lists each live session that reads done or failed after `codello done`, with its whole report under it: the summary, tests, next step, link, and its open decision cards and questions. It also lists sessions that closed in the last day while reading done or failed, such as a scheduled run that closed itself after `codello done`, with the report they closed with; those are already closed, so leave them out of the `codello stop` below. `--json` gives the same as `doneReport` (`status`, `summary`, `tests`, `next`, `link`, `reportedAt`) plus `openDecisions` and `openQuestions` on each row. Read every report before you close anything, then close the ones that need nothing more in one command:
 
 ```bash
 codello sessions --done
