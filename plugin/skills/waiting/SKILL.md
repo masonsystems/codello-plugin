@@ -44,7 +44,7 @@ Report your result to the agent that spawned you and let it decide what the sess
 
 ## When to set it
 
-Run it silently in the turn that leaves something only the user can do, before you write the final reply. Never mention the command or the status in the reply: "I've marked this session as waiting on your answer" tells the user nothing they need.
+Run it silently in the turn that leaves something only the user can do, before you write the final reply, never after it. A turn that ends on the command, with no text after it, makes Claude Code ask you for a visible response, and answering that with the reply again shows the user the same answer twice ([COD-3213](https://linear.app/masonsystems/issue/COD-3213/)). If you already wrote the reply, end with one short line, such as "Ready for you.", and don't repeat it. Never mention the command or the status in the reply: "I've marked this session as waiting on your answer" tells the user nothing they need.
 
 Set `blocked` when your work cannot continue until the user acts and no card fits:
 
@@ -93,6 +93,7 @@ Expect:
 ```
 [codello] Status set to working. When this turn ends the session shows as working, with no dot and no push.
 [codello] At 3:40 PM CST Codello wakes this session to check on it. Your next turn, for any reason, clears it.
+[codello] Write your reply to the user after this command. If you already wrote it above, end the turn with one short line and do not write the reply again.
 ```
 
 If it prints `this host does not support 'working' yet` (the host is older) or `codello: state must be 'waiting' or 'blocked'` (the CLI is older), don't declare a status. Never fall back to `set waiting`: that tells the user the wait is theirs. Instead, start a background command that waits for the thing, such as `gh run watch <run id> --exit-status` with `run_in_background: true`, and end the turn: its end wakes you, and Codello shows the session busy meanwhile.
@@ -191,6 +192,7 @@ Expect, for `set waiting`:
 ```
 [codello] Status set to waiting. When this turn ends the session shows as waiting on you and you are notified.
 [codello] It stays that way until you reply, or the agent runs `codello session-status clear` or `codello done`.
+[codello] Write your reply to the user after this command. If you already wrote it above, end the turn with one short line and do not write the reply again.
 ```
 
 For `set blocked`:
@@ -198,6 +200,7 @@ For `set blocked`:
 ```
 [codello] Status set to blocked. When this turn ends the session shows as blocked on you and you are notified.
 [codello] It stays that way until you reply, or the agent runs `codello session-status clear` or `codello done`.
+[codello] Write your reply to the user after this command. If you already wrote it above, end the turn with one short line and do not write the reply again.
 ```
 
 And for `clear`, one of:
