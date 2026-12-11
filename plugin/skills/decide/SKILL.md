@@ -121,13 +121,28 @@ The export fix ships Friday.
 
 On the command line, use `--draft "<text>"`. `codello decide revise <id> --draft "<text>"` replaces the draft and drops the user's edits. If the CLI or the Codello server is too old for drafts, the call exits 1, posts nothing, and says so; put the text in `details` instead.
 
+## Show the picture on the card with `images`
+
+When the user has to see something to decide, such as a screenshot of the changed screen, a mockup, a chart, or a before and after pair, put the image files on the card with `images` in a `--file` entry. The user judges the picture on their phone, without opening a link. `images` is a list of 1 to 4 `{"path", "label"}` entries; `path` is resolved against the directory you run the command in, and `label` is optional, at most 40 characters. Each image is a PNG, JPEG, WebP, or GIF file of at most 10 MB. Add `"compare": true` with exactly two images to show them as a pair, side by side on a wide screen and behind a toggle on a narrow one. Codello copies each image when you post, so you can delete or change the file afterwards. Screenshots on a card show test or seed data only, never a customer's data or anyone's credentials.
+
+```bash
+codello decide --file - <<'EOF'
+[{"question": "Ship the new settings layout?",
+  "options": ["Ship it", "Not yet"],
+  "images": [{"path": "shots/before.png", "label": "Before"}, {"path": "shots/after.png", "label": "After"}],
+  "compare": true}]
+EOF
+```
+
+An answer line ends `(images not shown)` or `(image 2 not shown)` when the device the user answered on could not show those images, for example a push button or an older app. The user may have answered without seeing them, so when the picture matters, say so in your next message or ask again. `codello decide revise <id> --file -` takes `images` and `compare` too, and replaces the images whole. If the Codello server is too old for images, the call exits 1, posts nothing, and says so; link the images instead.
+
 ## Fold a decision that settles another into it
 
 The user sees every open card at once, in the order you posted them, and can answer them in any order, or accept every recommended answer in one tap. When one decision's answer depends on another (approve a guide, then where to publish it), put both in one card, or ask the one that settles the other and post the rest after the answer. Otherwise the user answers a card that their answer to the other one makes moot, or asks the later card's question in their answer to the first.
 
 ## Post every decision in one call
 
-Post all of a turn's decisions in one call, with a JSON list on stdin. Each entry has a `question`, and optionally `options` (a list of 1 to 3 strings, or up to 8 with `multiSelect`), `details`, `draft`, `multiSelect`, and `recommended`. The CLI checks every entry before it posts anything, so one bad entry posts none of them; fix it and run the call again. A quoted heredoc keeps the shell from touching the text:
+Post all of a turn's decisions in one call, with a JSON list on stdin. Each entry has a `question`, and optionally `options` (a list of 1 to 3 strings, or up to 8 with `multiSelect`), `details`, `draft`, `images`, `compare`, `multiSelect`, and `recommended`. The CLI checks every entry before it posts anything, so one bad entry posts none of them; fix it and run the call again. A quoted heredoc keeps the shell from touching the text:
 
 ```bash
 codello decide --file - <<'JSON'
@@ -220,6 +235,7 @@ Run the command with `dangerouslyDisableSandbox: true`. The CLI talks to the loc
 | `codello decide "<question>" --options "A\|B\|C"` | Offer up to 3 options; the first is your recommendation |
 | `codello decide "<question>" --details "<markdown>"` | Show read-only material, such as a plan or an email's recipients, behind a Details toggle |
 | `codello decide "<question>" --draft "<text>"` | Show text the user can edit before answering; their version comes back with the answer |
+| `codello decide --file -` with `"images"` | Show up to 4 image files on the card; `"compare": true` shows two as a pair |
 | `codello decide "<question>" --multi --options "A\|B\|C" --recommended "A\|B"` | Offer up to 8 checkboxes; the recommended ones start checked |
 | `codello decide revise <id> "<question>" --options "A\|B"` | Replace a decision you posted, keeping its id and place |
 | `codello decide revise <id> --file -` | The same, with one JSON entry read from stdin |
