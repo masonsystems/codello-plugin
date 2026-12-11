@@ -1,6 +1,6 @@
 ---
 name: fill
-description: "Sign a browser in to a site with `codello fill`: the user approves on their phone and the browser extension fills the login form, so the password never reaches you. Use when a task needs a page behind a login (a bank, a dashboard, a vendor portal) and you drive a browser, when you are about to ask the user for a password or to log in by hand, or when `codello fill` printed an error, `fill_failed`, `expired`, or `cancelled`."
+description: "Sign a browser in to a site with `codello fill`: the user approves on their phone and the browser extension fills the login form, so the password never reaches you. Use when a task needs a page behind a login (a bank, a dashboard, a vendor portal) and you drive a browser, when you are about to ask the user for a password, a sign-in code, or to log in by hand, when a site asks for a one-time or 2FA code, or when `codello fill` printed an error, `fill_failed`, `expired`, or `cancelled`."
 ---
 
 # Sign a browser in with `codello fill`
@@ -25,7 +25,7 @@ Wait for the command to finish. After the user approves, it keeps waiting until 
 
 | Output | Exit code | What to do |
 |---|---|---|
-| `ok` | 0 | Check that the page is signed in. If the site then asks for a code, ask the user for it. If stderr says Codello can't report whether the fill ran, the host is older or restarted after the approval: leave the tab on that page, wait about 30 seconds, then check it, and if the fields are still empty, tell the user. |
+| `ok` | 0 | Check that the page is signed in. Read stderr: Codello may have filled the sign-in code too, or may still be watching the tab for a code page. If the site asks for a code that Codello did not fill, see [Fill a sign-in code](#fill-a-sign-in-code). If stderr says Codello can't report whether the fill ran, the host is older or restarted after the approval: leave the tab on that page, wait about 30 seconds, then check it, and if the fields are still empty, tell the user. |
 | `fill_failed` | 6 | The user approved, but the extension didn't sign in. Stderr names the reason and says whether anything was filled. Tell the user the reason, and don't run `codello fill` again for that page unless they ask you to. |
 | `denied` | 3 | The user said no. Don't ask again for this task unless they tell you to. |
 | `expired` | 4 | Nobody answered in time. Its stderr says whether the user was asked and how the card reached them. Tell the user, and run it again only if the task still needs it. |
@@ -47,12 +47,27 @@ Ask the user for the step with `codello task` (a step by hand at the Mac), quoti
 
 The check reads only Brave, Chrome, and Chromium. When the user says the extension works in another Chrome-family browser, such as Edge, Vivaldi, or Chrome Beta, or that its native host is registered for the whole computer, run `codello fill` again with `--skip-browser-check`. Don't pass it to get past a step the user hasn't done.
 
+## Fill a sign-in code
+
+Never ask the user for a one-time code in the chat, and never type one yourself. Codello fills it without you seeing it.
+
+- **After a password fill.** When the login the user approved holds the site's authenticator key, Codello fills and submits the code page in the same tab for 3 minutes after the password. Stderr after `ok` says whether it filled the code, found the page but couldn't fill it, or is still watching the tab. While it is watching, wait for the code page; don't reload it.
+- **Any other code.** When the page asks for a code that Codello didn't fill, start this in the background right away. Don't reload a code page that loaded in the last 3 minutes, because Codello offers it as it is; when stderr says to reload the page, do so:
+
+  ```bash
+  codello fill --site https://bank.example --code --reason "Finish signing in to download the statement" &
+  ```
+
+  When the site first asks where to send the code (text or email), start `codello fill --code` before you click **Send**. The user enters the code on their phone, or picks the code from Bitwarden, and the extension fills and submits it. The outputs and exit codes are the same as for a password fill; `ok` means the code was submitted, not that the site accepted it, so check the page. One exception to the `fill_failed` row: when stderr says to run `codello fill --code` again, as it does when the host lost an approved code request, run it once more. `--code` can't be combined with `--passkey`.
+
+If `codello fill --code` says the host is too old for `--code`, tell the user that their host needs an upgrade and `codello restart`, and post `codello task "Enter the sign-in code in the browser on <origin>" --where mac` so they finish the sign-in themselves. Never ask for the code, and never accept or type a code the user sends in an answer.
+
 ## When no page reaches Codello
 
 For the local browser, a request that no page on the site reaches within 45 seconds ends `cancelled`, before the user is asked. Its stderr says what to check:
 
 - The tab is on the site itself, not a redirect to another origin. Navigate to the origin you passed, or run `codello fill` again with the origin the login page is on.
-- The page loaded after the request started. Reload it right after you start `codello fill`.
+- The page loaded after the request started. Reload it right after you start `codello fill`. For a code page, reload it and run `codello fill --code` again.
 - The extension is loaded in the browser you drive. A browser an automation tool starts with its own profile doesn't have it unless it was loaded there.
 - When stderr says the extension hasn't spoken to Codello, the user clicks **Test connection** on the extension's options page. If it says `Specified native messaging host not found`, they run `codello credential-relay install` and quit and reopen the browser.
 
