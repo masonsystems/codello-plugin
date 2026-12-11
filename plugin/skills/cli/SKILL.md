@@ -215,7 +215,7 @@ codello secret list                                      # names of the credenti
 codello secret request "GitHub token" --reason "Deploy"  # ask for a credential without it entering the chat (skill: secrets)
 TOKEN="$(codello secret get "GitHub token")"             # use a held credential; only ever inside $(…) (skill: secrets)
 codello secret withdraw "GitHub token"                   # take back a request you no longer need; --all for every one (skill: secrets)
-codello message api-server "<self-contained text>"       # message another session's agent; the user approves it (skill: message)
+codello message api-server "<self-contained text>"       # message another session's agent; it waits for the user's approval unless they let those sessions message without asking (skill: message)
 ```
 
 `session-status set blocked` and `set waiting` exist because a session with a `Monitor`, a background `Bash`, or a dev server still running reads as `working` to every inference above, so a turn that ends on "PR ready for review" is never surfaced. The declaration outranks the inference: `state` becomes `waiting-on-you` for a declared wait and a declared block alike, the same value an open permission prompt shows. Either declaration carries the `-m` line as `declaredMessage` and is retired by the user's reply, `clear`, or `done`.

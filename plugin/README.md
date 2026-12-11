@@ -7,7 +7,7 @@ This plugin connects a Claude Code session to the Codello host on the same compu
 - Put a decision, a question, or a step for you to do on your phone, and get your answer back as a prompt.
 - Ask you for an API key or password in a masked field, so the value never enters the conversation.
 - Start titled sessions now, or schedule one to run later.
-- Find and read other sessions on the computer, and send a message you approve to another session.
+- Find and read other sessions on the computer, and send a message to another session, which waits for your approval unless you let those sessions message each other without asking.
 - Mark a session done, waiting on you, or failed.
 
 ## Install
