@@ -12,7 +12,7 @@ codello session-status set blocked -m "Grant my role read access to the staging 
 codello session-status set waiting -m "PR ready for review: https://github.com/org/repo/pull/123"
 ```
 
-The command arms the declaration and returns at once. It fires when the current turn ends, exactly as `codello done` does: the session row shows the status with your `-m` line, and one push goes out carrying the same line. A watcher firing does not retire it. While a turn that watcher starts runs, the row shows you working, and the declaration comes back with no second push when that turn ends.
+The command arms the declaration and returns at once. It fires when the current turn ends: the session row shows the status with your `-m` line, and one push goes out carrying the same line. A watcher firing does not retire it. While a turn that watcher starts runs, the row shows you working, and the declaration comes back with no second push when that turn ends.
 
 ## Ask with one command
 
@@ -177,7 +177,7 @@ A message the user sends the task from the Codello app, from the chat box or a n
 
 ## Never in the same turn as done
 
-`codello done` retires a declared status before it records its own outcome, so `set blocked` or `set waiting` followed by `done` in one turn leaves the session marked done with the declaration gone. They say opposite things: done means the user can close the session after reading only its `-m` line, blocked and waiting mean something is left for them. Pick one. The `done` skill's rule applies: an open PR, a follow-up, or a result they have to read means waiting, and work stopped on the user means blocked, not done. After you post `codello decide` cards, a `codello ask` question, or a `codello task`, end the turn: the host refuses `codello done` while any of them is open.
+`codello done` retires a declared status before it records its own outcome, so `set blocked` or `set waiting` followed by `done` in one turn leaves the session marked done with the declaration gone, and the host refuses a `set` after `codello done` in the same turn. They say opposite things: done means the user can close the session after reading only its `-m` line, blocked and waiting mean something is left for them. Pick one. The `done` skill's rule applies: an open PR, a follow-up, or a result they have to read means waiting, and work stopped on the user means blocked, not done. After you post `codello decide` cards, a `codello ask` question, or a `codello task`, end the turn: the host refuses `codello done` while any of them is open.
 
 ## Write the message for a lock screen
 
