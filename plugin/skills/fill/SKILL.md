@@ -35,19 +35,20 @@ Wait for the command to finish. After the user approves, it keeps waiting until 
 
 ## Record which login was used
 
-After the user approves, stderr names the saved login that was used by its ID, as `Saved login used: <id>`. The ID is not a secret, and it contains no username or password.
+After the user approves, stderr names the saved login that was used by its ID: `Saved login used: <id>`, or `Used the saved login you passed: <id>` when it is the one you passed. It does this after `fill_failed` too. The ID is not a secret, and it contains no username or password.
 
-- **Always record the ID**, in the notes or docs that govern this work, with the site and a few words on whose or which account it is, such as "John's MyChart". If you don't know whose it is, say what you signed in to do. Don't record it only in this conversation: the next session can't read that.
+- **Always record the ID**, in the notes or docs that govern this work, with the site and a few words on whose or which account it is, such as "John's MyChart". Check the signed-in page first: the user can pick the wrong login, so label the ID with the account the page shows. If you can't tell whose it is, say what you signed in to do. Don't record it only in this conversation: the next session can't read that.
 - **Pass it the next time**, so the user doesn't have to pick the same login again:
 
   ```bash
   codello fill --site https://mychart.example --login <id> --reason "Download John's lab results" &
   ```
 
-- **Match the ID to the person or account the task is about.** When the notes have no ID for that account, run it without `--login` and let the user pick. Never pass another account's ID.
-- **Replace the ID when stderr says to.** When Codello doesn't find the login for the site, the card lists the site's logins again and the user picks. Record the ID that stderr then prints in place of the old one.
-- `--login` also works with `--code` and `--passkey`, and takes the ID that `codello vault save` prints. Some logins have no ID to report; then stderr names none, and there is nothing to record.
-- If the command says the host is too old for `--login`, or that `--login` is an unknown option, run it again without `--login`.
+- **Match the ID to the person or account the task is about.** When the notes have no ID for that account, run it without `--login`, and with `--username` if you know it. Never pass another account's ID.
+- **Replace an ID that Codello doesn't find.** The card lists the site's logins again and the user picks one. Record the ID that stderr then prints in place of the old one. If stderr says the login they approved has no ID, do what it says about the old one. With `--passkey`, or when the site has more logins than a card can list, the command fails with an error instead of listing them: run it again without `--login`, with `--username` if you know it, and replace the old ID with the one it prints.
+- **Remove an ID that signs in to the wrong account, or that the site refuses.** The card for that ID lists no other login, so the user can only deny it. Delete the ID from the notes, tell the user, and leave `--login` out the next time you sign in to that account.
+- `--login` also works with `--code` and `--passkey`, and takes the ID that `codello vault save` prints. Some logins have no ID to report; then stderr names none, and there is no new ID to record.
+- If the command says the host is too old for `--login`, or that `--login` is an unknown option, run it again without `--login`, with `--username` if you know it. Keep the recorded ID.
 
 The user still approves every sign-in on their phone.
 
