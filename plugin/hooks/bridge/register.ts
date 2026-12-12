@@ -1,7 +1,8 @@
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { BridgeLink, BridgeSend, BridgeSendStage, BridgeTurn } from '../../types'
 import { EventQueue } from './event-queue'
+import { CHECK_MS, SETTLE_CHECKS, StoppedTeammates, WAKE_TEXT, configFiles, isNudgeOn } from './teammate-wake'
 import {
   AMBIENT_SOCKET_RELATIVE,
   BRIDGE_ORIGIN,
@@ -21,6 +22,10 @@ import {
 // session without typing into the PTY, and tells the host when a turn starts
 // and ends, when the conversation compacts, and when a usage window moves.
 // The transcript stays chat's source of truth; this mod forwards no rows.
+//
+// Claude Code loads one module per plugin and takes one hook per event from it,
+// so these hooks also wake stopped teammates (teammate-wake.ts), which uses no
+// host link and works with the bridge off.
 //
 // It must never block or fail a turn: every hook calls `next(e)`, and every
 // transport error is swallowed.
@@ -76,6 +81,13 @@ let kept: BridgeTurn = IDLE
 // This session's `isInteractive`, so a `session-start` emitted after a later
 // discovery carries the same value the one at session.start would have.
 let startIsInteractive = false
+
+// The teammate wake's state. `isSpawned`: Codello started this session.
+const teammates = new StoppedTeammates()
+let isSpawned = false
+let teammateTimer: Timer | undefined
+let isCheckingTeammates = false
+let teammateChecksLeft = 0
 
 function emit($: EngineInterface, kind: string, fields: Record<string, unknown>): void {
   if (link === null) return
@@ -410,6 +422,41 @@ async function resolveLink($: EngineInterface): Promise<BridgeLink | null> {
   return kept.value ?? null
 }
 
+// Checks the teammates once a second, until no stopped one has work to wait for.
+function watchTeammates($: EngineInterface): void {
+  if (!isSpawned) return
+  teammateChecksLeft = SETTLE_CHECKS
+  teammateTimer ??= $.clock.every(CHECK_MS, () => {
+    if (isCheckingTeammates) return
+    isCheckingTeammates = true
+    teammateChecksLeft -= 1
+    void wakeTeammates($)
+      .catch(() => undefined)
+      .finally(() => {
+        isCheckingTeammates = false
+        if (teammateChecksLeft > 0 || !teammates.isEmpty) return
+        teammateTimer?.cancel()
+        teammateTimer = undefined
+      })
+  })
+}
+
+async function wakeTeammates($: EngineInterface): Promise<void> {
+  const due = teammates.read(await $.agent.list())
+  if (due.length === 0 || !(await mayWakeTeammates($))) return
+  for (const agentId of due) await $.session.send({ to: { agentId }, text: WAKE_TEXT }).catch(() => undefined)
+}
+
+// Read at each wake, so a change to the setting applies at once.
+async function mayWakeTeammates($: EngineInterface): Promise<boolean> {
+  const configured = (await $.env.get('CODELLO_CONFIG_DIR')) || (await $.env.get('CODETOGO_CONFIG_DIR'))
+  for (const file of configFiles(configured, await $.env.get('HOME'))) {
+    const text = await $.fs.read(file).catch(() => undefined)
+    if (text !== undefined) return isNudgeOn(text)
+  }
+  return false
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     startIsInteractive = e.isInteractive
@@ -423,7 +470,7 @@ export const register: Register = on => {
       // through the link in session state. Where to look is settled on every
       // load, link in hand or not, so a reload that takes up a discovered
       // link can still ask again when that link dies.
-      const isSpawned = Boolean((await $.env.get('CODELLO_SESSION')) || (await $.env.get('CODETOGO_SESSION')))
+      isSpawned = Boolean((await $.env.get('CODELLO_SESSION')) || (await $.env.get('CODETOGO_SESSION')))
       const configDir = isSpawned ? undefined : await configDirOf($)
       discoverySocket = configDir === undefined ? null : `${configDir}/${AMBIENT_SOCKET_RELATIVE}`
       if (link === null) link = await hello($)
@@ -431,6 +478,9 @@ export const register: Register = on => {
       link = null
     }
     const started = await next(e)
+    // On every load: a teammate already stopped when a hot reload starts this
+    // state over is picked up again.
+    watchTeammates($)
     if (link) await connect($, link)
     return started
   })
@@ -449,8 +499,14 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Main loop only: a subagent's run raises no turn.start.
+  // Main loop only. A subagent's or teammate's run raises turn.start too, with
+  // its `agentId`; marking the main loop running for it would hold every later
+  // send, since only the main loop's turn.complete releases them.
   on('turn.start', async ($, e, next) => {
+    if (e.agentId !== undefined) {
+      teammates.turnEdge(e.agentId)
+      return next(e)
+    }
     // A host that starts after this session did is found here: one hello per
     // turn, before the turn is marked running, so the connect below takes up
     // an idle turn and this turn's turn-start still reaches the host.
@@ -466,6 +522,7 @@ export const register: Register = on => {
   // The one place a held text send is appended: the loop waits on this hook
   // before it stores the tool's result and builds the next request.
   on('tool.call', async ($, e, next) => {
+    if (e.agentId !== undefined) teammates.toolCalled(e.agentId, e.tool)
     const result = await next(e)
     const texts = e.agentId === undefined ? turn.held.filter(send => send.stage === 'held' && !send.isCommand) : []
     if (texts.length > 0) {
@@ -480,6 +537,10 @@ export const register: Register = on => {
 
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
+    if (e.agentId !== undefined) {
+      teammates.turnEdge(e.agentId)
+      watchTeammates($)
+    }
     if (e.agentId === undefined) {
       // Marked due with no await between, so a send routed after this waits
       // behind them. The deliveries run from a timer, after this hook returns.
