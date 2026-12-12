@@ -34,6 +34,8 @@ The command blocks until the user answers. It writes an instruction to stderr, a
 
 You do not need the file. Get the value from the session instead.
 
+Codex is the exception: its sandbox blocks `codello secret get`, so the substitution comes back empty. Read the file instead, with `"$(cat <path>)"` inside the command that uses it. When the file is gone, run `codello secret request "<name>"` again. While the session holds the name, that prints a new path without asking the user.
+
 If this session already holds the name, the command returns at once without asking the user, and says so on stderr.
 
 ## Ask for several at once
@@ -138,7 +140,7 @@ On an older Codello server the command exits 1 with "This Codello server cannot 
 | `--reason <text>` | What the secret is for, with an `https://` link to the page that creates it, in Markdown, shown above the field |
 | `--refresh` | Ask the user even if the session holds the name, and replace it |
 | `--timeout <seconds>` | How long to wait (default 600, capped at 1800) |
-| `--session <id>` | Target another session; defaults to the one you are running in. `get`, `list`, and `withdraw` take it too |
+| `--session <id>` | The session you are running in, for when Codello can't find it by itself. The host refuses any other session. `get`, `list`, and `withdraw` take it too |
 
 ## How long a secret lasts
 
