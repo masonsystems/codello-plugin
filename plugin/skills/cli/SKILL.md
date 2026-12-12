@@ -215,7 +215,7 @@ codello secret list                                      # names of the credenti
 codello secret request "GitHub token" --reason "Deploy"  # ask for a credential without it entering the chat (skill: secrets)
 TOKEN="$(codello secret get "GitHub token")"             # use a held credential; only ever inside $(…) (skill: secrets)
 codello secret withdraw "GitHub token"                   # take back a request you no longer need; --all for every one (skill: secrets)
-codello message api-server "<self-contained text>"       # message another session's agent; the user approves it (skill: message)
+codello message api-server "<self-contained text>"       # message another session's agent; it waits for the user's approval unless they let those sessions message without asking (skill: message)
 ```
 
 `session-status set blocked` and `set waiting` exist because a session with a `Monitor`, a background `Bash`, or a dev server still running reads as `working` to every inference above, so a turn that ends on "PR ready for review" is never surfaced. The declaration outranks the inference: `state` becomes `waiting-on-you` for a declared wait and a declared block alike, the same value an open permission prompt shows. Either declaration carries the `-m` line as `declaredMessage` and is retired by the user's reply, `clear`, or `done`.
@@ -250,12 +250,12 @@ The Hub is the one session on a host that the user registered with `codello hub 
 ```bash
 codello hub messages tasks   # the default: the Hub's own tasks the user has not taken over
 codello hub messages all     # any live session on this host, once the user approves it on a device
-codello hub messages ask     # none: every message from the Hub waits for its card
+codello hub messages ask     # none: a message from the Hub waits for its card unless a standing permission or host rule covers it
 ```
 
 `tasks` and `ask` apply at once. `all` changes nothing until the user approves it: the command shows the user a card on their device and waits up to 10 minutes. It exits 0 only when the user approves; when they deny it or don't answer, it exits 1 and the setting stays as it was. Run it in the foreground, and don't run it again after a denial unless the user asks. A new Hub, including one moved with `codello hub set --replace`, starts at `tasks` even when the old Hub was at `all`.
 
-A message to another host always waits for its card. A message the setting covers arrives labeled `From the Hub` in the target's chat; one the session refuses or never confirms goes back to its card. Change the setting only when the user asks: widening it lets the Hub skip cards the user would otherwise see. A host that predates the setting makes `codello hub messages` exit 1 and say to run `codello restart`.
+A message to another host waits for its card unless a host rule lets the Hub's host message the target's host, or the user gave the Hub a standing permission to message that session. A message the setting covers arrives labeled `From the Hub` in the target's chat; one the session refuses or never confirms goes back to its card. Change the setting only when the user asks: widening it lets the Hub skip cards the user would otherwise see. A host that predates the setting makes `codello hub messages` exit 1 and say to run `codello restart`.
 
 ## Older / dead sessions
 
