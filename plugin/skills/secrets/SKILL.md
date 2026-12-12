@@ -138,7 +138,7 @@ On an older Codello server the command exits 1 with "This Codello server cannot 
 | `--reason <text>` | What the secret is for, with an `https://` link to the page that creates it, in Markdown, shown above the field |
 | `--refresh` | Ask the user even if the session holds the name, and replace it |
 | `--timeout <seconds>` | How long to wait (default 600, capped at 1800) |
-| `--session <id>` | Target another session; defaults to the one you are running in. `get`, `list`, and `withdraw` take it too |
+| `--session <id>` | The session you are running in, for when Codello can't find it by itself. The host refuses any other session. `get`, `list`, and `withdraw` take it too |
 
 ## How long a secret lasts
 
