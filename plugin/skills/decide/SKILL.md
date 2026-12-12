@@ -56,7 +56,7 @@ Switch the integration tests from SQLite to Postgres?
 Recommended: Switch to Postgres.
 ```
 
-When the decision asks the user to approve, review, or compare something, link it: the pull request, the preview or agent-environment URL, the mockup or report page, the screenshot. Put the link on the words that name the thing in the question (`Build the editor as it is in [round 5](https://…)?`), and any further links in `details`, never in `options`, which don't show links. A card that names a round, a version, a draft, or a PR without its link can't be answered from the phone, because the user has nothing to open. On November 30, 2026 a card asked "Build the quote editor as it is in round 5?" with no link to round 5, and the user had to ask where it was. If the thing has no URL yet, publish it first somewhere the user can open without exposing private data (a PR, a sign-in-gated page, a screenshot of test data), then post the card.
+When the decision asks the user to approve, review, or compare something, link it: the pull request, the preview or agent-environment URL, the mockup or report page, the screenshot. Put the link on the words that name the thing in the question (`Build the editor as it is in [round 5](https://…)?`), and any further links in `details`, never in `options`, which don't show links. A card that names a round, a version, a draft, or a PR without its link can't be answered from the phone, because the user has nothing to open. On November 30, 2026 a card asked "Build the quote editor as it is in round 5?" with no link to round 5, and the user had to ask where it was. If the thing has no URL yet, publish it first somewhere the user can open without exposing private data (a PR, a sign-in-gated page), then post the card. An image file needs no URL: put it on the card with `images`.
 
 Keep the question that short. Anything longer, such as a multi-step plan or a list of files, goes in `details`; text the user approves, such as an email or a comment, goes in `draft`.
 
@@ -119,7 +119,22 @@ The export fix ships Friday.
 ---end draft 1---
 ```
 
-On the command line, use `--draft "<text>"`. `codello decide revise <id> --draft "<text>"` replaces the draft and drops the user's edits. If the CLI or the Codello server is too old for drafts, the call exits 1, posts nothing, and says so; put the text in `details` instead.
+On the command line, use `--draft "<text>"`. `codello decide revise <id> "<question>" --options "A|B" --draft "<text>"` replaces the draft and drops the user's edits; a revision is the whole decision, so give the question and options again too. If the CLI or the Codello server is too old for drafts, the call exits 1, posts nothing, and says so; put the text in `details` instead.
+
+## Show the picture on the card with `images`
+
+When the user has to see something to decide, such as a screenshot of the changed screen, a mockup, a chart, or a before and after pair, put the image files on the card with `images` in a `--file` entry. The user judges the picture on their phone, without opening a link. `images` is a list of 1 to 4 `{"path", "label"}` entries; `path` is resolved against the directory you run the command in, and `label` is optional, at most 40 characters. Each image is a PNG, JPEG, WebP, or GIF file of at most 10 MB. Add `"compare": true` with exactly two images to show them as a pair, side by side on a wide screen and behind a toggle on a narrow one. Codello copies each image when you post, so changing the file afterwards doesn't change the card; keep the file until the decision is answered, because a revision needs it again. Screenshots on a card show test or seed data only, never a customer's data or anyone's credentials.
+
+```bash
+codello decide --file - <<'EOF'
+[{"question": "Ship the new settings layout?\n\n- **Why:** the current page hides the save button below the list on a phone.\n- **Ship it:** save moves to the top; the list starts lower.\n- **Not yet:** the page stays as it is.\n\nRecommended: Ship it.",
+  "options": ["Ship it: save moves to the top of the page", "Not yet: the page stays as it is"],
+  "images": [{"path": "shots/before.png", "label": "Before"}, {"path": "shots/after.png", "label": "After"}],
+  "compare": true}]
+EOF
+```
+
+An answer line ends `(images not shown)` or `(image 2 not shown)` when those images were not on the user's screen before they answered: they answered from a push button, with Accept all recommended, or on an older app, or they never scrolled to the image or switched the pair to its other side. The user may have answered without seeing them, so when the picture matters, say so in your next message or ask again. A revision without `images` removes the card's images, so to keep them, revise with `--file` and give `images` and `compare` again, even when only the wording changes. If the Codello host can't save the images, such as on a full disk, the call exits 1 and posts nothing, and a revise leaves the card as it was. If the Codello server is too old for images, the call exits 1, posts nothing, and says so; link the images instead.
 
 ## Fold a decision that settles another into it
 
@@ -127,7 +142,7 @@ The user sees every open card at once, in the order you posted them, and can ans
 
 ## Post every decision in one call
 
-Post all of a turn's decisions in one call, with a JSON list on stdin. Each entry has a `question`, and optionally `options` (a list of 1 to 3 strings, or up to 8 with `multiSelect`), `details`, `draft`, `multiSelect`, and `recommended`. The CLI checks every entry before it posts anything, so one bad entry posts none of them; fix it and run the call again. A quoted heredoc keeps the shell from touching the text:
+Post all of a turn's decisions in one call, with a JSON list on stdin. Each entry has a `question`, and optionally `options` (a list of 1 to 3 strings, or up to 8 with `multiSelect`), `details`, `draft`, `images`, `compare`, `multiSelect`, and `recommended`. The CLI checks every entry before it posts anything, so one bad entry posts none of them; fix it and run the call again. A quoted heredoc keeps the shell from touching the text:
 
 ```bash
 codello decide --file - <<'JSON'
@@ -156,7 +171,7 @@ When you learn something that changes a decision you already posted, change that
 
 A decision that is still open stays on its card until the user answers it. Never post it again on a new card, reworded or not, and not to restate it after other work, a permission approval, or a reply. Before you post, run `codello decide list` and post only the decisions it does not show. If an open decision needs new wording or new facts, revise it in place.
 
-- **To correct or replace a decision**, run `codello decide revise <id>` with the new decision, either as a paragraph with `--options`, `--details`, and `--draft`, or with `--file` holding one entry in the same JSON shape. The card keeps its place and shows a Revised mark. If the user already answered it, the answer is cleared and the decision is open again.
+- **To correct or replace a decision**, run `codello decide revise <id>` with the new decision, either as a paragraph with `--options`, `--details`, and `--draft`, or with `--file` holding one entry in the same JSON shape. Give the whole decision: any details, draft, or images you leave out are removed from the card. The card keeps its place and shows a Revised mark. If the user already answered it, the answer is cleared and the decision is open again.
 - **To drop a decision** that no longer matters, run `codello decide withdraw <id>`, with several ids at once if you need. The card disappears.
 
 ```bash
@@ -220,6 +235,7 @@ Run the command with `dangerouslyDisableSandbox: true`. The CLI talks to the loc
 | `codello decide "<question>" --options "A\|B\|C"` | Offer up to 3 options; the first is your recommendation |
 | `codello decide "<question>" --details "<markdown>"` | Show read-only material, such as a plan or an email's recipients, behind a Details toggle |
 | `codello decide "<question>" --draft "<text>"` | Show text the user can edit before answering; their version comes back with the answer |
+| `codello decide --file -` with `"images"` | Show up to 4 image files on the card; `"compare": true` shows two as a pair |
 | `codello decide "<question>" --multi --options "A\|B\|C" --recommended "A\|B"` | Offer up to 8 checkboxes; the recommended ones start checked |
 | `codello decide revise <id> "<question>" --options "A\|B"` | Replace a decision you posted, keeping its id and place |
 | `codello decide revise <id> --file -` | The same, with one JSON entry read from stdin |
