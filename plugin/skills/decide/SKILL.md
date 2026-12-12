@@ -134,7 +134,7 @@ codello decide --file - <<'EOF'
 EOF
 ```
 
-An answer line ends `(images not shown)` or `(image 2 not shown)` when the device the user answered on could not show those images, for example a push button or an older app. The user may have answered without seeing them, so when the picture matters, say so in your next message or ask again. `codello decide revise <id> --file -` takes `images` and `compare` too, and replaces the images whole. If the Codello server is too old for images, the call exits 1, posts nothing, and says so; link the images instead.
+An answer line ends `(images not shown)` or `(image 2 not shown)` when those images were not on the user's screen before they answered: they answered from a push button, with Accept all recommended, or on an older app, or they never scrolled to the image or switched the pair to its other side. The user may have answered without seeing them, so when the picture matters, say so in your next message or ask again. `codello decide revise <id> --file -` takes `images` and `compare` too, and replaces the images whole. If the Codello host can't save the images, such as on a full disk, the call exits 1 and posts nothing, and a revise leaves the card as it was. If the Codello server is too old for images, the call exits 1, posts nothing, and says so; link the images instead.
 
 ## Fold a decision that settles another into it
 
