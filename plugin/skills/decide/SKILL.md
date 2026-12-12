@@ -198,7 +198,7 @@ Showing another session's cards does not make this session wait on the user.
 
 After the `codello decide` call, end the turn. The cards already show the session waiting on the user and send one push for the batch, so never run `codello session-status set waiting` or `set blocked` to repeat them. A turn may still set a status for a different need that has no card, such as a PR that is ready for review (the `waiting` skill). A step the user does by hand, such as a sign-in, is a `codello task`, not a status. The decisions are already on the user's phone. Never repeat or list them in your reply: the user would read each one twice and could answer the copy that never reaches you.
 
-Never run `codello done` in the same turn, even when a task brief says to finish with it. While any decision is unanswered the host refuses `codello done`. Run it after the answers arrive and nothing else is left for the user.
+Never run `codello done` in the same turn, even when a task brief says to finish with it, and never post a card after `codello done`: the session shows done at once, and a card opened after it takes the done down. While any decision is unanswered the host refuses `codello done`. Run it after the answers arrive and nothing else is left for the user.
 
 When a subagent, a teammate, or a review you are waiting on is still running and its result can change what you ask, hold the cards until that result arrives, then post them in that turn.
 
