@@ -17,7 +17,8 @@ codello fill --site https://bank.example --reason "Download the September statem
 
 - `--site` takes an origin or a URL. Codello keeps only the scheme, host, and port, and fills only a page on exactly that origin.
 - `--reason` is one line the user reads on the card. Say what you are signing in to do.
-- Pass `--username <name>` when you know which account to use. Without it, a site with several logins lists them on the card and the user picks one.
+- Before you run it, look in the notes or docs that govern this work for a saved login ID for this account, and pass it as `--login <id>`. The card then names that one login, and the user approves without picking. See [Record which login was used](#record-which-login-was-used).
+- Without an ID, pass `--username <name>` when you know which account to use. Without either, a site with several logins lists them on the card and the user picks one. `--login` and `--username` can't be combined.
 - `--browser local` is the browser on this computer; `--browser sandbox` is this session's sandbox browser container. The default, `auto`, picks the sandbox when the session has one.
 - `--timeout <seconds>` sets how long it waits for the approval: 120 by default, at most 600.
 
@@ -25,12 +26,30 @@ Wait for the command to finish. After the user approves, it keeps waiting until 
 
 | Output | Exit code | What to do |
 |---|---|---|
-| `ok` | 0 | Check that the page is signed in. Read stderr: Codello may have filled the sign-in code too, or may still be watching the tab for a code page. If the site asks for a code that Codello did not fill, see [Fill a sign-in code](#fill-a-sign-in-code). If stderr says Codello can't report whether the fill ran, the host is older or restarted after the approval: leave the tab on that page, wait about 30 seconds, then check it, and if the fields are still empty, tell the user. |
+| `ok` | 0 | Check that the page is signed in. If stderr names the saved login used, [record its ID](#record-which-login-was-used). Read the rest of stderr: Codello may have filled the sign-in code too, or may still be watching the tab for a code page. If the site asks for a code that Codello did not fill, see [Fill a sign-in code](#fill-a-sign-in-code). If stderr says Codello can't report whether the fill ran, the host is older or restarted after the approval: leave the tab on that page, wait about 30 seconds, then check it, and if the fields are still empty, tell the user. |
 | `fill_failed` | 6 | The user approved, but the extension didn't sign in. Stderr names the reason and says whether anything was filled. Tell the user the reason, and don't run `codello fill` again for that page unless they ask you to. |
 | `denied` | 3 | The user said no. Don't ask again for this task unless they tell you to. |
 | `expired` | 4 | Nobody answered in time. Its stderr says whether the user was asked and how the card reached them. Tell the user, and run it again only if the task still needs it. |
 | `cancelled` | 5 | Read stderr: the relay was turned off, the session closed, Codello restarted, or no page reached Codello (see below). |
 | an error | 1 | Read the message and do what it names, as below. |
+
+## Record which login was used
+
+After the user approves, stderr names the saved login that was used by its ID, as `Saved login used: <id>`. The ID is not a secret, and it contains no username or password.
+
+- **Always record the ID**, in the notes or docs that govern this work, with the site and a few words on whose or which account it is, such as "John's MyChart". If you don't know whose it is, say what you signed in to do. Don't record it only in this conversation: the next session can't read that.
+- **Pass it the next time**, so the user doesn't have to pick the same login again:
+
+  ```bash
+  codello fill --site https://mychart.example --login <id> --reason "Download John's lab results" &
+  ```
+
+- **Match the ID to the person or account the task is about.** When the notes have no ID for that account, run it without `--login` and let the user pick. Never pass another account's ID.
+- **Replace the ID when stderr says to.** When Codello doesn't find the login for the site, the card lists the site's logins again and the user picks. Record the ID that stderr then prints in place of the old one.
+- `--login` also works with `--code` and `--passkey`, and takes the ID that `codello vault save` prints. Some logins have no ID to report; then stderr names none, and there is nothing to record.
+- If the command says the host is too old for `--login`, or that `--login` is an unknown option, run it again without `--login`.
+
+The user still approves every sign-in on their phone.
 
 ## When it fails at once
 
