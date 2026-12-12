@@ -10,9 +10,10 @@ import type { AgentInfo } from 'claude-code'
 // that message. Claude Code hands the teammate the queued notice in the same
 // turn, so the message only has to start one.
 //
-// The Codello host covers every case this misses: 30 seconds after the task
-// ends, it tells the lead about a teammate that still hasn't run. So a wake
-// that can't be sent is dropped here without a retry.
+// The Codello host is the fallback: 30 seconds after a teammate's last task
+// ends, it tells the lead if the teammate still hasn't run, unless something
+// such as a draft or a snooze holds that message back. So a wake that can't be
+// sent is dropped here without a retry.
 //
 // Like the host's nudge, it runs only when the user turned on "Nudge stalled
 // sessions", and only in a session Codello started.
@@ -29,23 +30,32 @@ export const WAKE_TEXT =
   'Automated message from Codello, not from your lead: your background task finished while you were stopped. ' +
   'Read its result and continue your work.'
 
-type Mark = 'waiting' | 'finished'
+type Mark = 'waiting' | 'finished' | 'due'
 
 // Which teammates stopped with background work running, and which of those
 // have since seen it finish. An agent's mark is cleared when it starts or ends
-// a turn, when it is woken, and when it leaves the list.
+// a turn, when its wake is taken, and when it leaves the list.
 export class StoppedTeammates {
   private readonly marks = new Map<string, Mark>()
   // Agents whose latest tool call asked for a plan's approval. Claude Code
   // calls that `waiting` too, and no background task ends it.
   private readonly askedForPlan = new Set<string>()
+  // Agents whose latest turn was interrupted. Whoever stopped one decides when
+  // it goes on, so it isn't told to continue.
+  private readonly interrupted = new Set<string>()
 
   get isEmpty(): boolean {
     return this.marks.size === 0
   }
 
-  turnEdge(agentId: string): void {
+  turnStarted(agentId: string): void {
     this.marks.delete(agentId)
+    this.interrupted.delete(agentId)
+  }
+
+  turnEnded(agentId: string, isAborted: boolean): void {
+    this.marks.delete(agentId)
+    if (isAborted) this.interrupted.add(agentId)
   }
 
   toolCalled(agentId: string, tool: string): void {
@@ -58,20 +68,29 @@ export class StoppedTeammates {
   read(agents: readonly Pick<AgentInfo, 'id' | 'kind' | 'status'>[]): string[] {
     const listed = new Set(agents.map(agent => agent.id))
     for (const id of this.marks.keys()) if (!listed.has(id)) this.marks.delete(id)
-    for (const id of this.askedForPlan) if (!listed.has(id)) this.askedForPlan.delete(id)
+    for (const held of [this.askedForPlan, this.interrupted]) {
+      for (const id of held) if (!listed.has(id)) held.delete(id)
+    }
 
     const due: string[] = []
     for (const { id, kind, status } of agents) {
       if (kind !== 'in_process_teammate') continue
       const mark = this.marks.get(id)
-      if (status === 'waiting' && !this.askedForPlan.has(id)) this.marks.set(id, 'waiting')
+      const isHeld = this.askedForPlan.has(id) || this.interrupted.has(id)
+      if (status === 'waiting' && !isHeld) this.marks.set(id, 'waiting')
       else if (status === 'idle' && mark === 'waiting') this.marks.set(id, 'finished')
-      else {
-        if (status === 'idle' && mark === 'finished') due.push(id)
-        this.marks.delete(id)
-      }
+      else if (status === 'idle' && mark === 'finished') {
+        this.marks.set(id, 'due')
+        due.push(id)
+      } else this.marks.delete(id)
     }
     return due
+  }
+
+  // Call right before sending a due teammate its wake. False when it started a
+  // turn since the reading that made it due.
+  takeDue(agentId: string): boolean {
+    return this.marks.get(agentId) === 'due' && this.marks.delete(agentId)
   }
 }
 

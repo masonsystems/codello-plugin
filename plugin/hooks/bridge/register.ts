@@ -444,7 +444,9 @@ function watchTeammates($: EngineInterface): void {
 async function wakeTeammates($: EngineInterface): Promise<void> {
   const due = teammates.read(await $.agent.list())
   if (due.length === 0 || !(await mayWakeTeammates($))) return
-  for (const agentId of due) await $.session.send({ to: { agentId }, text: WAKE_TEXT }).catch(() => undefined)
+  for (const agentId of due) {
+    if (teammates.takeDue(agentId)) await $.session.send({ to: { agentId }, text: WAKE_TEXT }).catch(() => undefined)
+  }
 }
 
 // Read at each wake, so a change to the setting applies at once.
@@ -504,7 +506,7 @@ export const register: Register = on => {
   // send, since only the main loop's turn.complete releases them.
   on('turn.start', async ($, e, next) => {
     if (e.agentId !== undefined) {
-      teammates.turnEdge(e.agentId)
+      teammates.turnStarted(e.agentId)
       return next(e)
     }
     // A host that starts after this session did is found here: one hello per
@@ -538,7 +540,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
     if (e.agentId !== undefined) {
-      teammates.turnEdge(e.agentId)
+      teammates.turnEnded(e.agentId, e.isAborted)
       watchTeammates($)
     }
     if (e.agentId === undefined) {

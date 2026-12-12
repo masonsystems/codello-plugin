@@ -19,11 +19,13 @@ interface World {
   lists: number
   sent: { to: unknown; text: string }[]
   send: () => SessionSendResult
+  // Runs inside each config read.
+  onRead: () => Promise<unknown>
 }
 
 // Stands for Claude Code beneath the plugin.
 function claude(on: On, files: Record<string, string> = { '/cfg/config.json': '{"stallNudge":true}' }): World {
-  const world: World = { agents: [], files, lists: 0, sent: [], send: () => ({ isDelivered: true }) }
+  const world: World = { agents: [], files, lists: 0, sent: [], send: () => ({ isDelivered: true }), onRead: async () => undefined }
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('state.get', () => ({ value: { value: undefined, version: 0 } }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
@@ -33,7 +35,8 @@ function claude(on: On, files: Record<string, string> = { '/cfg/config.json': '{
     world.lists += 1
     return { value: world.agents as unknown as AgentInfo[] }
   })
-  on('fs.read', (_, e) => {
+  on('fs.read', async (_, e) => {
+    await world.onRead()
     const text = world.files[e.path]
     if (text === undefined) throw new Error('ENOENT')
     return { value: text }
@@ -117,6 +120,41 @@ test('a teammate that waited on a plan’s approval is not woken, and its next b
   world.agents = [row('idle')]
   await clock.advance(3 * CHECK_MS)
   expect(world.sent.length).toBe(1)
+})
+
+test('a teammate whose turn was interrupted is not woken, and after its next turn it is', async ($, on) => {
+  mock.env(on, ENV)
+  const clock = mock.clock(on)
+  const world = claude(on)
+  await $.session.start(START)
+  for (const [isAborted, wakes] of [[true, 0], [false, 1]] as const) {
+    await $.turn.start({ text: '', turnId: 't1', agentId: BUILDER })
+    world.agents = [row('waiting')]
+    await $.turn.complete({ ...ended(BUILDER), isAborted })
+    await clock.advance(2 * CHECK_MS)
+    world.agents = [row('idle')]
+    await clock.advance(5 * CHECK_MS)
+    expect(world.sent.length).toBe(wakes)
+  }
+})
+
+test('a teammate that starts a turn while the setting is being read is not woken', async ($, on) => {
+  mock.env(on, ENV)
+  const clock = mock.clock(on)
+  const world = claude(on)
+  let reads = 0
+  world.onRead = () => {
+    reads += 1
+    return $.turn.start({ text: '', turnId: 't2', agentId: BUILDER })
+  }
+  await $.session.start(START)
+  world.agents = [row('waiting')]
+  await $.turn.complete(ended(BUILDER))
+  await clock.advance(CHECK_MS)
+  world.agents = [row('idle')]
+  await clock.advance(5 * CHECK_MS)
+  expect(reads).toBe(1)
+  expect(world.sent.length).toBe(0)
 })
 
 for (const [why, env, files] of [
