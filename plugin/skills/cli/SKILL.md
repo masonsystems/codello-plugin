@@ -199,6 +199,8 @@ The commands that report on the task itself also target this session implicitly,
 codello session-status set blocked -m "Grant repo access" # work stopped until the user acts and no card fits; shows red (skill: waiting)
 codello session-status set waiting -m "Review PR #12"   # the user has something with no card to read or do; shows amber (skill: waiting)
 codello session-status clear                             # the wait ended without them replying
+codello card completed "<result>" --about "<what was asked>" -m "<the whole answer>"  # one finished result while the session goes on (skill: card)
+codello card list --json                                 # this session's cards; `card withdraw <id>` takes one back
 codello done -m "Merged the retry fix"                   # finished, user can close it unread (skill: done)
 codello done --failed -m "Staging DB unreachable"        # could not be done (skill: done)
 codello quit                                             # the user said "do X and quit" and X succeeded (skill: quit)
