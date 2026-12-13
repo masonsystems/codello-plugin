@@ -1,6 +1,6 @@
 ---
 name: waiting
-description: "Run `codello session-status set waiting -m \"<what they can do>\"` at the end of a turn that leaves the user something with no card: a PR to review or merge, findings or a report they have to read. Run `codello session-status set blocked -m \"<what they must do>\"` when work cannot continue until the user acts and no card fits. Never run either after `codello ask`, `codello decide`, or `codello task`: each of those already shows the session waiting and sends the push. Also covers posting a step the user does by hand with `codello task`. Run `codello session-status set working -m \"<what it waits on>\" --until <when>` instead when the turn ends waiting on something that is not the user and that Codello cannot see, such as remote CI or another session's result, and `codello session-status progress <percent>` to show how far it has got. Clear a status with `codello session-status clear`. Also /codello:waiting."
+description: "Run `codello session-status set waiting -m \"<what they can do>\"` at the end of a turn that leaves the user something with no decision, question, or task card: a PR to review or merge, findings or a report they have to read. Run `codello session-status set blocked -m \"<what they must do>\"` when work cannot continue until the user acts and none of those cards fits. Never run either after `codello ask`, `codello decide`, or `codello task`: each of those already shows the session waiting and sends the push. Also covers posting a step the user does by hand with `codello task`. Run `codello session-status set working -m \"<what it waits on>\" --until <when>` instead when the turn ends waiting on something that is not the user and that Codello cannot see, such as remote CI or another session's result, and `codello session-status progress <percent>` to show how far it has got. Clear a status with `codello session-status clear`. Also /codello:waiting."
 ---
 
 # Declare what this session is waiting on
@@ -24,8 +24,8 @@ Ask the user for something with exactly one command. That command alone shows th
 | Choose or approve something | `codello decide --file -` (the `decide` skill) | End your turn |
 | Do a step by hand, such as signing in or approving on their phone | `codello task "<what to do>"` (below) | End your turn |
 | Provide a credential | `codello secret request` (the `secrets` skill) | Follow the `secrets` skill |
-| Read or do something that has no card, such as a PR to review or a report to read | `codello session-status set waiting -m "<what they must do>"` | End your turn |
-| Act before work can go on, where no card fits | `codello session-status set blocked -m "<what they must do>"` | End your turn |
+| Read or do something that has no decision, question, or task card, such as a PR to review or a report to read, even one you also posted with `codello card` | `codello session-status set waiting -m "<what they must do>"` | End your turn |
+| Act before work can go on, where no decision, question, or task card fits | `codello session-status set blocked -m "<what they must do>"` | End your turn |
 
 Never run `set waiting` or `set blocked` after `codello ask`, `codello decide`, or `codello task` to repeat it. A turn that posts cards may still set a status for a different need, such as two decision cards and a PR that is ready for review.
 
@@ -46,14 +46,14 @@ Report your result to the agent that spawned you and let it decide what the sess
 
 Run it silently in the turn that leaves something only the user can do, before you write the final reply, never after it. A turn that ends on the command, with no text after it, makes Claude Code ask you for a visible response, and answering that with the reply again shows the user the same answer twice ([COD-3213](https://linear.app/masonsystems/issue/COD-3213/)). If you already wrote the reply, end with one short line, such as "Ready for you.", and don't repeat it. Never mention the command or the status in the reply: "I've marked this session as waiting on your answer" tells the user nothing they need.
 
-Set `blocked` when your work cannot continue until the user acts and no card fits:
+Set `blocked` when your work cannot continue until the user acts and no decision, question, or task card fits:
 
 - Access or a permission you cannot grant yourself: a denied command, an environment you cannot reach, an account you do not have, a change on a system outside your access.
 - You are handing back a **Blocker** item.
 
 A sign-in, an interactive login, or an MFA prompt is a `codello task` (below), and a credential is a `codello secret request` (the `secrets` skill); neither needs a status after it.
 
-Set `waiting` when the user has something to do that has no card, and your work is not stuck on it:
+Set `waiting` when the user has something to do that has no decision, question, or task card, and your work is not stuck on it:
 
 - A pull request is open and needs their review, approval, or merge. One they have already approved, with the merge left to a process they run later, does not.
 - The result of the task is something they have to read: findings from an investigation, the answer to a question they left you with, a report, a comparison, a plan, a recommendation. Reading it is the part only they can do, so the task is not done until they have. Say what is ready and lead with the headline, such as `Read: uploads fail on iPad because the picker returns no file. Two fixes compared.` A short answer in a live back-and-forth, where the user is plainly reading along, needs no declaration.

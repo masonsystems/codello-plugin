@@ -54,10 +54,10 @@ EOF
 ```bash
 codello card progress "Importing the photos" --about "Move the 2019 photos to the new library" --percent 40 -m "4,000 of 10,000 are in."
 codello card progress --id <id> --percent 70 -m "7,000 of 10,000 are in."
-codello card completed --id <id> -m "All 10,000 photos are in the new library."
+codello card completed "The 2019 photos are in the new library" --id <id> -m "All 10,000 are in, and the old library is unchanged."
 ```
 
-An update keeps every part you leave out. Always end a progress card: turn it into the result with `card completed --id`, or say in it what stopped the work. If a result changes, update its card. `codello card list` prints this session's cards with their ids, and `codello card withdraw <id>` takes one back.
+An update keeps every part you leave out. Always end a progress card: turn it into the result with `card completed --id`, or say in it what stopped the work. The result needs a new title and `-m`, and the host refuses it without them, because "Importing the photos" doesn't say they are in. If a result changes, update its card. `codello card list` prints this session's cards with their ids, and `codello card withdraw <id>` takes one back.
 
 A session can post 6 new cards an hour; updates don't count. If the host refuses one, put the results together on one card or update one you have.
 
