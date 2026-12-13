@@ -1,6 +1,6 @@
 ---
 name: docs
-description: "Answer how-to questions about Codello from its official docs at https://codello.app/docs, not from memory, which goes stale: install, login, notifications, replying from a phone, pairing and encryption, scheduled sessions, CLI commands, IDE and Docker setup, configuration, and troubleshooting."
+description: "Answer how-to questions about Codello from its official docs at https://codello.app/docs, not from memory, which goes stale: install, login, notifications, the Inbox, replying from a phone, pairing and encryption, organizing sessions, jobs, email to session, messages between sessions, secrets and sign-in, the Mac app, supported agents, CLI commands, keyboard shortcuts, IDE and Docker setup, account, configuration, and troubleshooting."
 allowed-tools: Bash
 ---
 
@@ -13,7 +13,7 @@ D="${CLAUDE_PLUGIN_ROOT}/skills/docs/scripts/docs.sh"
 "$D" index                     # every section with its #anchor
 "$D" search <term> [term...]   # case-insensitive grep, terms ORed, with context
 "$D" section <anchor>          # one whole section, e.g. `section e2e-encryption`
-"$D" all                       # the full page as text (~14 KB)
+"$D" all                       # the full page as text (~40 KB)
 ```
 
 Every call re-fetches the page (it's small), so you always read what's deployed.
@@ -23,7 +23,7 @@ Every call re-fetches the page (it's small), so you always read what's deployed.
 1. **Search first, then read the section.** `search` finds the line; `section <anchor>` gives the surrounding steps and code blocks you need to answer correctly. Quote commands exactly as the docs print them.
 2. **Link the section.** Each `## Heading   [#anchor]` maps to `https://codello.app/docs#<anchor>` — end the answer with that link so the user can read more.
 3. **Not in the docs? Say so, then use the next source.** `search` prints `(no match for: …)` rather than failing. In that case, in order:
-   - `codello --help` and `codello <command> --help` — the installed CLI's own reference, which covers commands the page doesn't yet (for example `snooze`, `rename`, `tail`, `copy`, `viewers`).
+   - `codello --help` and `codello <command> --help` — the installed CLI's own reference, which lists every option; the page names each command but not all of its options.
    - The other skills and commands in this plugin: the `codello:cli` skill (sessions, ids, triage), `/codello:spawn`, `/codello:schedule`, `/codello:copy`, `/codello:handoff`, `/codello:resume`, `/codello:compact`.
    - Tell the user it isn't documented. Don't invent a flag or a setting.
 4. **Diagnose with the docs' own commands.** For "it isn't working" questions the Troubleshooting section names the checks (`codello status`, `codello hook check`, `codello repair`, `codello logs search`). Run the read-only ones when you're on the user's machine and report what they show, instead of listing them for the user to run.
