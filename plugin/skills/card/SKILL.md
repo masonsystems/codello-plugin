@@ -27,7 +27,7 @@ Do not post one for:
 
 - A step, a routine check, or anything the user did not ask for and would not look for.
 - The result of the whole session. Run `codello done` for that (`/codello:done`), with no card right before it.
-- Anything the user has to do, decide, or approve. A card asks for nothing and sends no push, so use `codello decide`, `codello ask`, or `codello task`.
+- Anything the user has to do, decide, or approve. The three kinds above ask for nothing and send no push, so use `codello decide`, `codello ask`, or `codello task`. `codello card decide` is the same command as `codello decide`, with the same push, but an older CLI doesn't have it.
 
 A short answer the user is plainly reading along with needs no card, unless they will want it later.
 
