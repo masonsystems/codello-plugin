@@ -214,6 +214,24 @@ test('a send that arrives mid-turn with no tool call after it is held, then subm
   expect(submitted).toEqual(['and the other thing'])
 })
 
+test('a teammate’s turn does not hold a send: it goes in at once, as the main loop is idle', async ($, on) => {
+  mock.env(on, { CODELLO_BRIDGE_SOCKET: SOCKET, CODELLO_BRIDGE_TOKEN: TOKEN })
+  const clock = mock.clock(on)
+  const { calls } = host(on, sendsOnce([{ id: 's1', text: 'hello' }]))
+  on('command.list', () => ({ value: [] }))
+  const submitted: string[] = []
+  on('prompt.submit', ($, e) => {
+    submitted.push(e.text)
+    return { text: e.text }
+  })
+  await $.session.start(START)
+  await $.turn.start({ text: 'go', turnId: 't1', agentId: 'a1' })
+  await clock.advance(10)
+
+  expect(submitted).toEqual(['hello'])
+  expect(posted(calls).includes('"kind":"turn-start"')).toBe(false)
+})
+
 test('a command that arrives mid-turn runs once, when the turn ends', async ($, on) => {
   mock.env(on, { CODELLO_BRIDGE_SOCKET: SOCKET, CODELLO_BRIDGE_TOKEN: TOKEN })
   const clock = mock.clock(on)
