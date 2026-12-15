@@ -29,10 +29,13 @@ codello sessions --json
     "hostConnected": true,
     "clientCount": 0,
     "needsAttention": false,
-    "type": "terminal"
+    "type": "terminal",
+    "url": "https://codello.app/terminal?server=3b00019c-2b46-422f-ab06-caa39395e75a&session=b6899618-ef6a-4813-9936-e25f46e6c3db"
   }
 ]
 ```
+
+**Link to a session with its `url`; never build one by hand.** Each live row's `url` is the session's link in the web app, with the right address (production or staging) and the host's server id, the same link the plain listing prints. A closed row has none, and so does another host's row (`--all-hosts`) when that host has no server id. A CLI from before the field prints no `url`; then copy the link from the plain `codello sessions` listing, which prints it under each session.
 
 Prefer `--json` over the human listing in every automated read: the plain output is reflowed and prefixed with `[codello] ` on current hosts (`[codetogo] ` on hosts running an older CLI that predates the rename), so parsing it is strictly worse.
 
