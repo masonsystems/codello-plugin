@@ -37,7 +37,7 @@ Do **not** run `codello done` when any of these is true:
 - You want them to check, confirm, or look at something.
 - Part of the work is unfinished, deferred, or blocked, and the next step is the user's.
 
-Work of your own that is still running is not a reason to declare a wait: keep working, and run `codello done` when it finishes. In each of the cases above, ask with the one command that fits and end the turn (the `waiting` skill, `/codello:waiting`): a question or decision goes on a `codello decide` card, a step by hand in a `codello task`, and a card, question, or task already open needs nothing more. For something with no card, such as a PR to review or a result to read, run `codello session-status set waiting -m "<what the user has to do or read>"`, or `set blocked` when your work cannot continue until the user acts. Marking such a session done is worse than saying nothing: it tells them there is nothing to come back for, and the session removes itself a day later, or seconds later when a job added with `--close-after-done` started it.
+Work of your own that is still running is not a reason to declare a wait: keep working, and run `codello done` when it finishes. In each of the cases above, ask with the one command that fits and end the turn (the `waiting` skill, `/codello:waiting`): a question or decision goes on a `codello decide` card, a step by hand in a `codello task`, and a decision, question, or task already open needs nothing more. For something with none of those, such as a PR to review or a result to read, run `codello session-status set waiting -m "<what the user has to do or read>"`, or `set blocked` when your work cannot continue until the user acts. Marking such a session done is worse than saying nothing: it tells them there is nothing to come back for, and the session removes itself a day later, or seconds later when a job added with `--close-after-done` started it.
 
 The host enforces the unanswered-card item. While any decision card, question, or `codello task` is open, or the user's answers have not reached you yet, `codello done` and `codello done --failed` are refused, and nothing is recorded. The refusal names each open card by its question and id; `codello done` never withdraws one. Never post a card, question, or task after `codello done`: the session already shows done, and any push has gone out. If one opens anyway, the host takes the done down so the two never show together, and nothing tells you so. End the turn, and run `codello done` again once the answers arrive and nothing is left for the user. The host also refuses any `codello session-status set` after `codello done` in the same turn.
 
@@ -84,7 +84,7 @@ Do not use `--failed` for work you merely have not finished yet, or for a task t
 
 | Command | Indicator | Push | Session |
 |---|---|---|---|
-| `codello done` | Green check | None — the check is there when they next look | Closes itself after 24 hours, unless the user types in it. A session started by a job added with `--close-after-done` closes a few seconds after the turn ends instead, unless the user typed in it, answered it, or had it open when the turn ended or when the close came due, or the report has `--next` |
+| `codello done` | Green check | None — the check is there when they next look | Moves to the Done section at the bottom of the session list. A Claude session goes to sleep after an hour and wakes on the user's reply; any other session closes itself after 24 hours, unless the user types in it. A session started by a job added with `--close-after-done` closes a few seconds after the turn ends instead, unless the user typed in it, answered it, or had it open when the turn ended or when the close came due, or the report has `--next` |
 | `codello done --failed` | Red ✕ | `Failed · <session>`, with your summary as the body | Stays open |
 | `codello done` in a task | Green check and the report card | `Done · <session>`, with your summary as the body | As for `codello done`; the report goes to the session that started the task |
 | `codello done --failed` in a task | Red ✕ and the report card | As for `--failed` | Stays open; the report goes to the session that started the task |
@@ -98,7 +98,7 @@ Run the command with `dangerouslyDisableSandbox: true`. The CLI talks to the loc
 Expect one of:
 
 ```
-Task reported as done: the session shows done now and closes itself in 24 hours, or seconds after this turn ends when its schedule was added with --close-after-done and nobody has opened or answered it. Make this the last command of your turn: write your reply and end the turn, with no card, question, task, or status after it. A card or question opened now takes the done down, and you would have to run `codello done` again once the answers arrive.
+Task reported as done: the session shows done now. It closes itself within 24 hours unless it is asleep then, or seconds after this turn ends when its schedule was added with --close-after-done and nobody has opened or answered it. Make this the last command of your turn: write your reply and end the turn, with no card, question, task, or status after it. A card or question opened now takes the done down, and you would have to run `codello done` again once the answers arrive.
 ```
 
 ```

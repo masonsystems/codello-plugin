@@ -29,10 +29,13 @@ codello sessions --json
     "hostConnected": true,
     "clientCount": 0,
     "needsAttention": false,
-    "type": "terminal"
+    "type": "terminal",
+    "url": "https://codello.app/terminal?server=3b00019c-2b46-422f-ab06-caa39395e75a&session=b6899618-ef6a-4813-9936-e25f46e6c3db"
   }
 ]
 ```
+
+**Link to a session with its `url`; never build one by hand.** Each live row's `url` is the session's link in the web app, with the right address (production or staging) and the host's server id, the same link the plain listing prints. A closed row has none, and so does another host's row (`--all-hosts`) when that host has no server id. A CLI from before the field prints no `url`; then copy the link from the plain `codello sessions` listing, which prints it under each session.
 
 Prefer `--json` over the human listing in every automated read: the plain output is reflowed and prefixed with `[codello] ` on current hosts (`[codetogo] ` on hosts running an older CLI that predates the rename), so parsing it is strictly worse.
 
@@ -199,6 +202,9 @@ The commands that report on the task itself also target this session implicitly,
 codello session-status set blocked -m "Grant repo access" # work stopped until the user acts and no card fits; shows red (skill: waiting)
 codello session-status set waiting -m "Review PR #12"   # the user has something with no card to read or do; shows amber (skill: waiting)
 codello session-status clear                             # the wait ended without them replying
+codello card completed "<result>" --about "<what was asked>" -m "<the whole answer>"  # one finished result while the session goes on (skill: card)
+# `codello card decide` is the same command as `codello decide` on a newer CLI; an older one refuses it, so use `codello decide`
+codello card list --json                                 # this session's cards; `card withdraw <id>` takes one back
 codello done -m "Merged the retry fix"                   # finished, user can close it unread (skill: done)
 codello done --failed -m "Staging DB unreachable"        # could not be done (skill: done)
 codello quit                                             # the user said "do X and quit" and X succeeded (skill: quit)
