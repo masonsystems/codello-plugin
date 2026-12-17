@@ -1,6 +1,6 @@
 ---
 description: Schedule a shell command as a Codello job, or a pre-seeded Codello session to fire later in this directory
-argument-hint: <what to do> <when> | list | remove <name>
+argument-hint: <what to do> <when> | list | edit <name> | remove <name>
 allowed-tools: Bash
 ---
 
@@ -26,11 +26,12 @@ codello job add -n <name> -d "<one sentence: what it does and why>" \
 - `--every` takes minutes that divide an hour, hours that divide a day, or `1d`. For anything else, use `--cron`.
 - Add `--timeout <minutes>` (60 by default) and `--env NAME=VALUE` as needed. The command runs in the user's login shell.
 - Read the runs with `codello job runs <name>` and a run's output with `codello job runs <name> --output <run id>`. `codello job run <name>` runs it now.
+- Change a job with `codello job edit <name>` and only the options that change, such as `--run`, `--every`, or `--timeout` (see "Edit" below).
 - If `codello job --help` fails, the installed Codello is too old for script jobs. Tell the user to upgrade it; don't fall back to launchd or cron.
 
 The rest of this command covers agent runs.
 
-`$ARGUMENTS` is the user's request. Handle three shapes:
+`$ARGUMENTS` is the user's request. Handle four shapes:
 
 ## 1. List
 
@@ -47,7 +48,17 @@ codello schedule runs            # every background run, newest first
 codello schedule runs -n <name>  # just this schedule's runs
 ```
 
-## 2. Remove
+## 2. Edit
+
+If `$ARGUMENTS` starts with "edit", "change", or "update" followed by a name, or the user asks to change a job that already exists, edit it in place. Never remove it and add it again: removing deletes its run history.
+
+```bash
+codello schedule edit <name> --prompt-file <file>   # or --cron "<expr>", --daily 7:30, --at <ISO time>, -t <zone>, --run "<command>"
+```
+
+Pass only what changes; every option left out keeps the job's value, and the job keeps its id, run history, and pause. To change one line of a prompt, write the current one to a file with `codello job show <name> --prompt > <file>`, change that line in the file, and pass the file back with `--prompt-file`. Add `--dry-run` to check the edit without saving it. An edit can't turn a script job into an agent job, or an interactive run into a background one; for that, remove the job and add it again. If the CLI answers `unknown command 'edit'` or says the server is too old, tell the user to upgrade Codello, then remove and re-add only if they say to.
+
+## 3. Remove
 
 If `$ARGUMENTS` starts with "remove", "delete", or "cancel" followed by a name:
 
@@ -55,7 +66,7 @@ If `$ARGUMENTS` starts with "remove", "delete", or "cancel" followed by a name:
 codello schedule remove <name>
 ```
 
-## 3. Add (the default)
+## 4. Add (the default)
 
 Otherwise the user is describing **what** to do and **when**. Do this:
 
