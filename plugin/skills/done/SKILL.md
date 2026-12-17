@@ -84,7 +84,7 @@ Do not use `--failed` for work you merely have not finished yet, or for a task t
 
 | Command | Indicator | Push | Session |
 |---|---|---|---|
-| `codello done` | Green check | None — the check is there when they next look | Closes itself after 24 hours, unless the user types in it. A session started by a job added with `--close-after-done` closes a few seconds after the turn ends instead, unless the user typed in it, answered it, or had it open when the turn ended or when the close came due, or the report has `--next` |
+| `codello done` | Green check | None — the check is there when they next look | Moves to the Done section at the bottom of the session list. A Claude session goes to sleep after an hour and wakes on the user's reply; any other session closes itself after 24 hours, unless the user types in it. A session started by a job added with `--close-after-done` closes a few seconds after the turn ends instead, unless the user typed in it, answered it, or had it open when the turn ended or when the close came due, or the report has `--next` |
 | `codello done --failed` | Red ✕ | `Failed · <session>`, with your summary as the body | Stays open |
 | `codello done` in a task | Green check and the report card | `Done · <session>`, with your summary as the body | As for `codello done`; the report goes to the session that started the task |
 | `codello done --failed` in a task | Red ✕ and the report card | As for `--failed` | Stays open; the report goes to the session that started the task |
@@ -98,7 +98,7 @@ Run the command with `dangerouslyDisableSandbox: true`. The CLI talks to the loc
 Expect one of:
 
 ```
-Task reported as done: the session shows done now and closes itself in 24 hours, or seconds after this turn ends when its schedule was added with --close-after-done and nobody has opened or answered it. Make this the last command of your turn: write your reply and end the turn, with no card, question, task, or status after it. A card or question opened now takes the done down, and you would have to run `codello done` again once the answers arrive.
+Task reported as done: the session shows done now. It closes itself within 24 hours unless it is asleep then, or seconds after this turn ends when its schedule was added with --close-after-done and nobody has opened or answered it. Make this the last command of your turn: write your reply and end the turn, with no card, question, task, or status after it. A card or question opened now takes the done down, and you would have to run `codello done` again once the answers arrive.
 ```
 
 ```
