@@ -24,7 +24,7 @@ A dismissed decision says who dismissed it:
 - `(dismissed by Codello: <reason>)`: Codello ended the card without the user, for the reason given. Unless the reason says another card replaced it, post it again if you still need the answer.
 - `(dismissed)`: a decision recorded before Codello kept who dismissed it; the source is unknown. Treat it as the user's Skip.
 
-A decision marked `(discussed)` is not a no and not a skip. The user tapped Discuss, which closes every open card of the session at once, because they want to talk those decisions through with you before answering. The prompt ends with a paragraph saying so. Don't act on a discussed decision and don't post it again right away: in chat, ask what they want to discuss or lay out the trade-offs, and post fresh decision cards only once the discussion settles. `codello decide list` shows such a decision as `discussed`.
+A decision marked `(discussed)` is not a no and not a skip. The user tapped Discuss, which closes every open card of the session at once, because they want to talk those decisions through with you before answering. The prompt ends with a paragraph saying so. Don't act on a discussed decision and don't post it again right away. The user taps Discuss to clear the cards and then write to you, so unless their own words follow that paragraph, say nothing and run nothing about the discussed decisions: end the turn and wait for their next message. Handle every other decision in the same prompt as usual. Post fresh decision cards only once the discussion settles. `codello decide list` shows such a decision as `discussed`.
 
 ## When to use it
 
@@ -40,20 +40,17 @@ Post only decisions about your own work. When your work waits on another session
 
 ## Write each decision so the user can act on it cold
 
-The user reads each decision alone, on a phone, possibly hours later, without your reply or the code in front of them. The card renders each decision's `question` as Markdown, so write it in three parts:
+The user reads each decision alone, on a phone, possibly hours later, without your reply or the code in front of them. The card renders each decision's `question` as Markdown, so write it in two parts:
 
 1. A one-line ask that names the thing: the file, the PR, the flag, the service.
-2. Two to four `- ` bullets: why it matters (what goes wrong, or what it costs), and what each option does. When the decision comes from someone else's request, an email, or an earlier day's work, the first bullet says where it came from: who asked, when, and what. Without it the user can't tell what the card is about; on November 8, 2026 a follow-up card from a maintenance session reached the user with no origin, and they had to ask what it was for. When the decision approves a design or a new mechanism, such as a pull request that adds a hook, a check, or a status, one of the bullets names the simplest alternative that reuses what already exists and says why you passed on it; it can be the bullet for the option you don't recommend. On November 23, 2026 a card that offered only "Approve" for a new Stop hook drew "Is this the best solution to this", three more rounds of cards, and a restart of the task in a new session.
-3. A `Recommended: …` line.
+2. Two to four plain sentences, in one or two short paragraphs: why it matters (what goes wrong, or what it costs), what each option does, including the one you don't recommend, and, in the last sentence, what you recommend. Don't write the recommendation as a `Recommended:` label. Write the sentences the way you would tell a colleague. Don't use bullets or bold labels such as **Why:**; the user reads the card as a short note, and labeled fragments leave out how the facts connect. When the decision comes from someone else's request, an email, or an earlier day's work, the first sentence says where it came from: who asked, when, and what. Without it the user can't tell what the card is about; on November 8, 2026 a follow-up card from a maintenance session reached the user with no origin, and they had to ask what it was for. When the decision approves a design or a new mechanism, such as a pull request that adds a hook, a check, or a status, one sentence names the simplest alternative that reuses what already exists and says why you passed on it; it can be the sentence about the option you don't recommend. On November 23, 2026 a card that offered only "Approve" for a new Stop hook drew "Is this the best solution to this", three more rounds of cards, and a restart of the task in a new session.
 
 ```markdown
 Switch the integration tests from SQLite to Postgres?
 
-- **Why:** the JSON column queries in reports.ts never run against SQLite, so they are untested.
-- **Switch:** tests match production; each run takes about 20 seconds longer.
-- **Keep SQLite:** runs stay fast; the JSON queries stay untested.
+The JSON column queries in reports.ts don't run against SQLite, so nothing tests them today. With Postgres the tests match production, and each run takes about 20 seconds longer. If you keep SQLite, runs stay fast, but customers would be the first to see a broken report.
 
-Recommended: Switch to Postgres.
+I recommend switching.
 ```
 
 When the decision asks the user to approve, review, or compare something, link it: the pull request, the preview or agent-environment URL, the mockup or report page, the screenshot. Put the link on the words that name the thing in the question (`Build the editor as it is in [round 5](https://…)?`), and any further links in `details`, never in `options`, which don't show links. A card that names a round, a version, a draft, or a PR without its link can't be answered from the phone, because the user has nothing to open. On November 30, 2026 a card asked "Build the quote editor as it is in round 5?" with no link to round 5, and the user had to ask where it was. If the thing has no URL yet, publish it first somewhere the user can open without exposing private data (a PR, a sign-in-gated page), then post the card. An image file needs no URL: put it on the card with `images`.
@@ -76,7 +73,7 @@ Here each option is a short label, not the `Label: one-line description` form ab
 
 ```json
 {
-  "question": "Which checks run before each push?\n\n- **Why:** pushes that break the build reach CI and block everyone.\n- **Cost:** each check adds time to every push.\n\nRecommended: Lint and Unit tests.",
+  "question": "Which checks run before each push?\n\nPushes that break the build reach CI and block everyone, but each check adds time to every push. The build check is the slowest, and CI runs it anyway. I recommend lint and unit tests, which catch most of the breaks in under a minute.",
   "options": ["Lint", "Unit tests", "Build"],
   "multiSelect": true,
   "recommended": ["Lint", "Unit tests"]
@@ -95,13 +92,13 @@ On the command line, use `--multi` with `--recommended "A|B"`: `codello decide "
 
 When a decision approves text before it goes out (an email, a reply, a ticket comment, a PR description, a commit message, a message), put that text in full in `draft`. The card shows it in an editable box above the options; the user edits it, or leaves it, and their version comes back with the answer. `draft` is plain text, at most 16 KB, on a single-choice decision only. Put what the user reads but does not edit, such as the recipients, subject, links, and the evidence behind the text, in `details`.
 
-When a decision rests on a multi-step plan or other material longer than the bullets, put it in `details`. `details` is read-only Markdown, at most 16 KB, shown behind a Details toggle under the question. On a multi-select decision, which takes no `draft`, put any text being approved in `details`.
+When a decision rests on a multi-step plan or other material longer than those sentences, put it in `details`. `details` is read-only Markdown, at most 16 KB, shown behind a Details toggle under the question. On a multi-select decision, which takes no `draft`, put any text being approved in `details`.
 
 Never write "see the reply", "the draft above", or "the note I drafted earlier": the user answers from the card, and your reply may be hours of scrolling away.
 
 ```json
 {
-  "question": "Send this reply to Dana? Edit the text first if you want.\n\n- **Why:** she asked for a date.\n\nRecommended: Send it.",
+  "question": "Send this reply to Dana? Edit the text first if you want.\n\nShe asked yesterday when the export fix ships, and this reply promises Thursday. If you hold it, she has no date to plan around. I recommend sending it.",
   "options": ["Send it: email this text to Dana", "Hold it: do not send"],
   "draft": "Hi Dana,\n\nThe export fix ships Thursday."
 }
@@ -127,7 +124,7 @@ When the user has to see something to decide, such as a screenshot of the change
 
 ```bash
 codello decide --file - <<'EOF'
-[{"question": "Ship the new settings layout?\n\n- **Why:** the current page hides the save button below the list on a phone.\n- **Ship it:** save moves to the top; the list starts lower.\n- **Not yet:** the page stays as it is.\n\nRecommended: Ship it.",
+[{"question": "Ship the new settings layout?\n\nOn a phone, the current page hides the save button below the list. The new layout moves it to the top, so the list starts lower. If you wait, people keep scrolling past the list to save. I recommend shipping it.",
   "options": ["Ship it: save moves to the top of the page", "Not yet: the page stays as it is"],
   "images": [{"path": "shots/before.png", "label": "Before"}, {"path": "shots/after.png", "label": "After"}],
   "compare": true}]
@@ -148,11 +145,11 @@ Post all of a turn's decisions in one call, with a JSON list on stdin. Each entr
 codello decide --file - <<'JSON'
 [
   {
-    "question": "Switch the integration tests from SQLite to Postgres?\n\n- **Why:** the JSON column queries in reports.ts never run against SQLite, so they are untested.\n- **Switch:** tests match production; each run takes about 20 seconds longer.\n- **Keep SQLite:** runs stay fast; the JSON queries stay untested.\n\nRecommended: Switch to Postgres.",
+    "question": "Switch the integration tests from SQLite to Postgres?\n\nThe JSON column queries in reports.ts don't run against SQLite, so nothing tests them today. With Postgres the tests match production, and each run takes about 20 seconds longer. If you keep SQLite, runs stay fast, but customers would be the first to see a broken report.\n\nI recommend switching.",
     "options": ["Switch to Postgres: tests match production, runs take 20 seconds longer", "Keep SQLite: fast runs, JSON queries stay untested"]
   },
   {
-    "question": "Send Dana the reply about when the export fix ships?\n\n- **Why:** she asked for a date, and the reply promises Thursday.\n- **Send it:** Dana gets the date today.\n- **Hold it:** no promise until the fix merges.\n\nRecommended: Send it.",
+    "question": "Send Dana the reply about when the export fix ships?\n\nShe asked for a date, and the reply promises Thursday. If you hold it, she hears nothing until the fix merges. I recommend sending it.",
     "options": ["Send it: Dana gets the date today", "Hold it: no promise until the fix merges"],
     "details": "**To:** dana@example.com\n\n**Subject:** Re: Export fix",
     "draft": "Hi Dana,\n\nThe export fix ships Thursday."
@@ -161,7 +158,7 @@ codello decide --file - <<'JSON'
 JSON
 ```
 
-A lone decision can also go on the command line: `codello decide "<question>" --options "A|B" --details "<markdown>"`. Write `\n` line breaks in the JSON string; on the command line, use real line breaks inside the quotes.
+A lone decision can also go on the command line: `codello decide "<question>" --options "A|B" --details "<markdown>"`. Write `\n` line breaks in the JSON string; on the command line, use real line breaks inside the quotes. When the text has a backtick or a `$`, post it with `--file -` and a quoted heredoc, because the shell runs or expands those inside double quotes.
 
 ## Keep the ids, and change a decision in place
 
@@ -177,7 +174,7 @@ A decision that is still open stays on its card until the user answers it. Never
 ```bash
 codello decide revise 0adade9b-0eb3-477e-bd9d-f41c218db451 --file - <<'JSON'
 {
-  "question": "Switch the integration tests to MySQL?\n\n- **Why:** CI already runs MySQL, so the tests would match it.\n\nRecommended: Switch to MySQL.",
+  "question": "Switch the integration tests to MySQL?\n\nCI already runs MySQL, so the tests would match it. If you keep SQLite, runs stay fast, but the JSON queries stay untested. I recommend switching.",
   "options": ["Switch to MySQL: tests match CI", "Keep SQLite: fast runs"]
 }
 JSON
