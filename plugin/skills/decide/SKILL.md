@@ -171,7 +171,7 @@ A decision that is still open stays on its card until the user answers it. Never
 - **To correct or replace a decision**, run `codello decide revise <id>` with the new decision, either as a paragraph with `--options`, `--details`, and `--draft`, or with `--file` holding one entry in the same JSON shape. Give the whole decision: any details, draft, or images you leave out are removed from the card. The card keeps its place and shows a Revised mark. If the user already answered it, the answer is cleared and the decision is open again.
 - **To drop a decision** that no longer matters, run `codello decide withdraw <id>`, with several ids at once if you need. The card disappears.
 
-Both take the full id or the start of it, as `show` does, when only one of this session's decisions starts with it. A CLI older than that takes only the full id.
+Both take the full id or the start of it, as `show` does, when only one of this session's decisions starts with it. A CLI older than 1.3.3 takes only the full id, and refuses a prefix as matching nothing.
 
 ```bash
 codello decide revise 0adade9b --file - <<'JSON'
