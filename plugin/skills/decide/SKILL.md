@@ -171,10 +171,8 @@ A decision that is still open stays on its card until the user answers it. Never
 - **To correct or replace a decision**, run `codello decide revise <id>` with the new decision, either as a paragraph with `--options`, `--details`, and `--draft`, or with `--file` holding one entry in the same JSON shape. Give the whole decision: any details, draft, or images you leave out are removed from the card. The card keeps its place and shows a Revised mark. If the user already answered it, the answer is cleared and the decision is open again.
 - **To drop a decision** that no longer matters, run `codello decide withdraw <id>`, with several ids at once if you need. The card disappears.
 
-Both take the full id or the start of it, as `show` does, when only one of this session's decisions starts with it. A CLI older than 1.3.3 takes only the full id, and refuses a prefix as matching nothing.
-
 ```bash
-codello decide revise 0adade9b --file - <<'JSON'
+codello decide revise 0adade9b-0eb3-477e-bd9d-f41c218db451 --file - <<'JSON'
 {
   "question": "Switch the integration tests to MySQL?\n\nCI already runs MySQL, so the tests would match it. If you keep SQLite, runs stay fast, but the JSON queries stay untested. I recommend switching.",
   "options": ["Switch to MySQL: tests match CI", "Keep SQLite: fast runs"]
@@ -183,7 +181,7 @@ JSON
 codello decide withdraw 162d5b7d-754b-4d25-b885-d66f1b12715e
 ```
 
-Both exit 0 when the change is made. Exit 1 changes nothing, and stderr names each id it refused and why: an id that matches none of this session's open, queued, or answered decisions (run `codello decide list` to see them, and `codello decide list --include-closed` to see how a missing one ended), the start of an id that more than one of them shares (stderr lists them; give more of the id), answers that are already on their way to you, a revise that would reopen an answered decision past the per-session limit on open decisions, or a Codello server too old for these commands, which says to run `codello restart`. When an answer already reached you, act on it or post a new decision about what changed; when answers are on their way, wait for them.
+Both exit 0 when the change is made. Exit 1 changes nothing, and stderr names each id it refused and why: an id that is not one of this session's open, queued, or answered decisions (give the whole id, not the start of it; run `codello decide list` to see them, and `codello decide list --include-closed` to see how a missing one ended), answers that are already on their way to you, a revise that would reopen an answered decision past the per-session limit on open decisions, or a Codello server too old for these commands, which says to run `codello restart`. When an answer already reached you, act on it or post a new decision about what changed; when answers are on their way, wait for them.
 
 ## Show other sessions' decisions in your chat
 
