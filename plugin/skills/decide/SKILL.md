@@ -133,13 +133,29 @@ EOF
 
 An answer line ends `(images not shown)` or `(image 2 not shown)` when those images were not on the user's screen before they answered: they answered from a push button, with Accept all recommended, or on an older app, or they never scrolled to the image or switched the pair to its other side. The user may have answered without seeing them, so when the picture matters, say so in your next message or ask again. A revision without `images` removes the card's images, so to keep them, revise with `--file` and give `images` and `compare` again, even when only the wording changes. If the Codello host can't save the images, such as on a full disk, the call exits 1 and posts nothing, and a revise leaves the card as it was. If the Codello server is too old for images, the call exits 1, posts nothing, and says so; link the images instead.
 
+## Give a decision that goes stale a deadline
+
+When a decision stops being useful at a known time, such as using a maintenance window that closes at 11 PM, give that entry `"deadline"`, set to when the thing goes stale: a duration such as `"10m"` or an ISO 8601 time, at most 7 days away. It implies `"timeSensitive": true`. Give `"timeSensitive": true` alone to a decision that blocks urgent work and has no fixed end. Never mark a routine decision either way: a time-sensitive decision is pushed on its own at once, as a Time Sensitive push that can break through the user's Focus, and its card goes to the top of their Inbox. The other decisions in the same call keep their usual push.
+
+```bash
+codello decide --file - <<'JSON'
+[{"question": "Restart the orders database in tonight's maintenance window?\n\nThe window closes at 11 PM, and the restart applies the memory fix that stops tonight's slow checkouts. If you wait, the next window is Saturday and checkouts stay slow until then. I recommend restarting tonight.",
+  "options": ["Restart tonight: about 2 minutes of downtime in the window", "Wait for Saturday: checkouts stay slow"],
+  "deadline": "2026-12-17T22:45:00-06:00"}]
+JSON
+```
+
+On the command line, use `--deadline <time>` or `--time-sensitive` with a paragraph decision; with `--file`, put them in each entry. A revision takes the new entry's deadline, so give `deadline` again when you revise a decision that has one; a revision without it removes the deadline.
+
+At the deadline Codello withdraws the decision if the user hasn't answered, and their card shows it expired. Your next prompt starts `A request you made passed its deadline at <time> before the user answered, so Codello closed it` and names the decision. If you still need it, post a new decision with a new deadline and facts that are still true; this is not posting an open decision again, because the old one is closed. If the CLI prints ``This host is older than this CLI and can't set a deadline. Run `codello restart`, then post it again.``, nothing was posted, so don't run `codello restart`: post it again without `deadline` and `timeSensitive` only if it can still be useful with no deadline, and say in your reply that its card has no deadline.
+
 ## Fold a decision that settles another into it
 
 The user sees every open card at once, in the order you posted them, and can answer them in any order, or accept every recommended answer in one tap. When one decision's answer depends on another (approve a guide, then where to publish it), put both in one card, or ask the one that settles the other and post the rest after the answer. Otherwise the user answers a card that their answer to the other one makes moot, or asks the later card's question in their answer to the first.
 
 ## Post every decision in one call
 
-Post all of a turn's decisions in one call, with a JSON list on stdin. Each entry has a `question`, and optionally `options` (a list of 1 to 3 strings, or up to 8 with `multiSelect`), `details`, `draft`, `images`, `compare`, `multiSelect`, and `recommended`. The CLI checks every entry before it posts anything, so one bad entry posts none of them; fix it and run the call again. A quoted heredoc keeps the shell from touching the text:
+Post all of a turn's decisions in one call, with a JSON list on stdin. Each entry has a `question`, and optionally `options` (a list of 1 to 3 strings, or up to 8 with `multiSelect`), `details`, `draft`, `images`, `compare`, `multiSelect`, `recommended`, `timeSensitive`, and `deadline`. The CLI checks every entry before it posts anything, so one bad entry posts none of them; fix it and run the call again. A quoted heredoc keeps the shell from touching the text:
 
 ```bash
 codello decide --file - <<'JSON'
@@ -234,6 +250,8 @@ Run the command with `dangerouslyDisableSandbox: true`. The CLI talks to the loc
 | `codello decide "<question>" --draft "<text>"` | Show text the user can edit before answering; their version comes back with the answer |
 | `codello decide --file -` with `"images"` | Show up to 4 image files on the card; `"compare": true` shows two as a pair |
 | `codello decide "<question>" --multi --options "A\|B\|C" --recommended "A\|B"` | Offer up to 8 checkboxes; the recommended ones start checked |
+| `codello decide "<question>" --deadline <time>` | Close the decision at that time if the user hasn't answered; implies `--time-sensitive`. In `--file`, `"deadline"` |
+| `codello decide "<question>" --time-sensitive` | Send a Time Sensitive push for a decision that blocks urgent work and has no fixed end. In `--file`, `"timeSensitive": true` |
 | `codello decide revise <id> "<question>" --options "A\|B"` | Replace a decision you posted, keeping its id and place |
 | `codello decide revise <id> --file -` | The same, with one JSON entry read from stdin |
 | `codello decide withdraw <id>...` | Remove decisions you posted; all or none |

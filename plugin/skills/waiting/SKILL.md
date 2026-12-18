@@ -31,6 +31,28 @@ Never run `set waiting` or `set blocked` after `codello ask`, `codello decide`, 
 
 A request written only in your reply reaches nobody: the row shows nothing and no push goes out. Anything the turn leaves for the user goes through one of the commands above.
 
+## Give a request that goes stale a deadline
+
+`codello ask`, `codello task`, and `codello decide` (the `decide` skill) take two options for a request the user has to answer soon:
+
+- `--deadline <time>`: for a request that stops being useful at a known time, such as a sign-in code texted to the user, a device-code approval, or a site session that times out. Set it to when the thing goes stale, as a duration such as `10m` or an ISO 8601 time, at most 7 days away. It implies `--time-sensitive`.
+- `--time-sensitive` alone: for a request that blocks urgent work and has no fixed end.
+
+Never use either for a routine question, approval, or step. Each one sends a Time Sensitive push that can break through the user's Focus, even while they have the session open, and puts the card at the top of their Inbox.
+
+```bash
+codello task "Enter the code WDJB-MJHT on GitHub's device page" --where anywhere --link https://github.com/login/device --deadline 15m
+```
+
+At the deadline Codello closes the request, the user can no longer answer it, and their card shows it expired:
+
+- A `codello ask` still waiting exits 8 and prints `The deadline passed at 10:06 AM CST without an answer. The question is closed.`
+- For any other request, including a question whose `codello ask` already exited 5, your next prompt starts `A request you made passed its deadline at <time> before the user answered, so Codello closed it`, names the request, and ends `If you still need it, post a new one with a new deadline.` Several expired requests come in one prompt, numbered.
+
+If you still need it, post a new request with a new deadline. A sign-in code or device code that expired is dead, so get a fresh one first; never post the same dead code again.
+
+When the CLI prints ``This host is older than this CLI and can't set a deadline. Run `codello restart`, then post it again.``, nothing was posted. Don't run `codello restart`: it restarts the user's host. Post the request again without the options only if it can still be useful with no deadline, and say in your reply that its card has no deadline. When the CLI prints `Codello on this host did not say whether it can keep a deadline, so nothing was posted. Try again.`, run the same command again.
+
 The two statuses look different on the user's devices:
 
 - `blocked` shows red, the same as a permission prompt, and the push reads `Blocked · <session>` with your line. Use it when nothing more happens until the user acts.
@@ -166,7 +188,7 @@ You do not need to clear it when the user replies. Their message, typed in the t
 
 A task-mode session was started with `codello spawn --task`, and its system prompt says so. Nobody reads its replies, so a turn may end in only these ways; any other turn end is sent back to you to continue:
 
-- A `codello ask` question is waiting for the user. Use it for a question, a credential, or access: `codello ask "<question>"`, adding `--options "A|B"` when the choices are known. It waits up to 10 minutes and prints the answer, so give it a tool timeout of at least 600000 ms. When the user dismisses it, the command exits 4, and its message gives any reason and note they picked, with what to do next; follow it rather than asking the same thing again. When it exits 5, the question stays open on the user's phone and a later answer arrives as your next prompt: end your turn and act on the answer when it comes, or withdraw the question with `codello ask withdraw <id>` once you no longer need it. `codello done` withdraws it too.
+- A `codello ask` question is waiting for the user. Use it for a question, a credential, or access: `codello ask "<question>"`, adding `--options "A|B"` when the choices are known. It waits up to 10 minutes and prints the answer, so give it a tool timeout of at least 600000 ms. When the user dismisses it, the command exits 4, and its message gives any reason and note they picked, with what to do next; follow it rather than asking the same thing again. When it exits 5, the question stays open on the user's phone and a later answer arrives as your next prompt: end your turn and act on the answer when it comes, or withdraw the question with `codello ask withdraw <id>` once you no longer need it. `codello done` withdraws it too. When it exits 8, its `--deadline` passed and the question is closed; post a new one with a new deadline only if you still need it.
 - `codello decide` cards are open or answered and not yet delivered. Post every decision in one call (the `decide` skill) and end your turn; the answers arrive as your next prompt.
 - A `codello task` is open for a step the user does by hand. End your turn; tapping **Done** arrives as your next prompt.
 - You declared a wait on something other than the user that you expect within the hour, such as remote CI, with `codello session-status set working -m "<what you wait for>" --until <at most an hour>`. If `working` is refused, start a background command that waits for it instead, as above. A longer wait, such as a colleague's or a vendor's reply, is a handoff with `codello schedule` and `codello done`.
@@ -242,6 +264,8 @@ If the command prints anything else, say so in your reply and end the turn norma
 | `codello session-status set working -m <text> --until <when>` | Declare a wait on something that is not the user; no dot, no push, and a wake-up at `--until`, at most an hour away |
 | `codello session-status progress <percent> [-m <text>]` | Fill the ring on the session's circle; `progress clear` removes it |
 | `codello session-status clear` | Withdraw the declaration and any progress; the session goes back to what Codello infers |
+| `codello ask` or `codello task` with `--deadline <time>` | Close the request at that time if the user hasn't answered; implies `--time-sensitive` |
+| `codello ask` or `codello task` with `--time-sensitive` | Send a Time Sensitive push for a request that blocks urgent work and has no fixed end |
 
 ## Related
 

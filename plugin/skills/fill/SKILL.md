@@ -21,6 +21,7 @@ codello fill --site https://bank.example --reason "Download the September statem
 - Without an ID, pass `--username <name>` when you know which account to use. Without either, a site with several logins lists them on the card and the user picks one. `--login` and `--username` can't be combined.
 - `--browser local` is the browser on this computer; `--browser sandbox` is this session's sandbox browser container. The default, `auto`, picks the sandbox when the session has one.
 - `--timeout <seconds>` sets how long it waits for the approval: 120 by default, at most 600.
+- `--deadline <time>` ends every approval window by that time, as a duration such as `10m` or an ISO 8601 time, including the new window that opens after the user unlocks their vault. Use it when the sign-in stops being useful at a known time, such as a login page whose session times out or a texted code that expires; set it to when that happens. It only shortens a window, never lengthens it past `--timeout`. Leave it out of an ordinary sign-in. `--time-sensitive` changes nothing here, because a sign-in card already sends a Time Sensitive push.
 
 Wait for the command to finish. After the user approves, it keeps waiting until the browser reports the fill, at most about a minute. `ok` means the form was filled and submitted (for a passkey, that the passkey prompt was answered), not that the site accepted the sign-in, so check the page yourself.
 
@@ -29,9 +30,9 @@ Wait for the command to finish. After the user approves, it keeps waiting until 
 | `ok` | 0 | Check that the page is signed in. If stderr names the saved login used, [record its ID](#record-which-login-was-used). Read the rest of stderr: Codello may have filled the sign-in code too, or may still be watching the tab for a code page. If the site asks for a code that Codello did not fill, see [Fill a sign-in code](#fill-a-sign-in-code). If stderr says Codello can't report whether the fill ran, the host is older or restarted after the approval: leave the tab on that page, wait about 30 seconds, then check it, and if the fields are still empty, tell the user. |
 | `fill_failed` | 6 | The user approved, but the extension didn't sign in. Stderr names the reason and says whether anything was filled. Tell the user the reason, and don't run `codello fill` again for that page unless they ask you to. |
 | `denied` | 3 | The user said no. Don't ask again for this task unless they tell you to. |
-| `expired` | 4 | Nobody answered in time. Its stderr says whether the user was asked and how the card reached them. Tell the user, and run it again only if the task still needs it. |
+| `expired` | 4 | Nobody answered in time, or the `--deadline` passed. Its stderr says whether the user was asked and how the card reached them. Tell the user, and run it again only if the task still needs it, with a new deadline after you reload the login page or have the site send a new code. |
 | `cancelled` | 5 | Read stderr: the relay was turned off, the session closed, Codello restarted, or no page reached Codello (see below). |
-| an error | 1 | Read the message and do what it names, as below. |
+| an error | 1 | Read the message and do what it names, as below. If it says the host is older than this CLI and can't set a deadline, nothing was asked: don't run `codello restart`, and run it again without `--deadline` if the sign-in can still be useful, saying in your reply that it has no deadline. |
 
 ## Record which login was used
 
