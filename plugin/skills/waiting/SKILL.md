@@ -51,7 +51,7 @@ At the deadline Codello closes the request, the user can no longer answer it, an
 
 If you still need it, post a new request with a new deadline. A sign-in code or device code that expired is dead, so get a fresh one first; never post the same dead code again.
 
-When the CLI prints ``This host is older than this CLI and can't set a deadline. Run `codello restart`, then post it again.``, nothing was posted. Don't run `codello restart`: it restarts the user's host. Post the request again without the options only if it can still be useful with no deadline, and say in your reply that its card has no deadline. When the CLI prints `Codello on this host did not say whether it can keep a deadline, so nothing was posted. Try again.`, run the same command again.
+When the CLI prints ``This host is older than this CLI and can't set a deadline. Run `codello restart`, then post it again.``, nothing was posted. Don't run `codello restart`: it restarts the user's host. Post the request again without the options only if it can still be useful with no deadline, and say in your reply that its card has no deadline. When the CLI prints `Codello on this host did not say whether it can keep a deadline, so nothing was posted. Try again.`, run the same command once more; if it prints that again, treat it as the older host above. When the CLI itself is older than the options and refuses `--deadline` or `--time-sensitive` as an unknown option, do the same: post it without them, and say in your reply that its card has no deadline.
 
 The two statuses look different on the user's devices:
 

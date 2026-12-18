@@ -141,13 +141,13 @@ When a decision stops being useful at a known time, such as using a maintenance 
 codello decide --file - <<'JSON'
 [{"question": "Restart the orders database in tonight's maintenance window?\n\nThe window closes at 11 PM, and the restart applies the memory fix that stops tonight's slow checkouts. If you wait, the next window is Saturday and checkouts stay slow until then. I recommend restarting tonight.",
   "options": ["Restart tonight: about 2 minutes of downtime in the window", "Wait for Saturday: checkouts stay slow"],
-  "deadline": "2026-12-17T22:45:00-06:00"}]
+  "deadline": "45m"}]
 JSON
 ```
 
-On the command line, use `--deadline <time>` or `--time-sensitive` with a paragraph decision; with `--file`, put them in each entry. A revision takes the new entry's deadline, so give `deadline` again when you revise a decision that has one; a revision without it removes the deadline.
+On the command line, use `--deadline <time>` or `--time-sensitive` with a paragraph decision; with `--file`, put them in each entry. A revision takes the new entry's deadline, and a revision without one removes the deadline. `codello decide revise` on the command line has no `--deadline` or `--time-sensitive`, so revise a decision that has a deadline with `codello decide revise <id> --file -` and give `"deadline"` again in the entry.
 
-At the deadline Codello withdraws the decision if the user hasn't answered, and their card shows it expired. Your next prompt starts `A request you made passed its deadline at <time> before the user answered, so Codello closed it` and names the decision. If you still need it, post a new decision with a new deadline and facts that are still true; this is not posting an open decision again, because the old one is closed. If the CLI prints ``This host is older than this CLI and can't set a deadline. Run `codello restart`, then post it again.``, nothing was posted, so don't run `codello restart`: post it again without `deadline` and `timeSensitive` only if it can still be useful with no deadline, and say in your reply that its card has no deadline.
+At the deadline Codello withdraws the decision if the user hasn't answered, and their card shows it expired. Your next prompt starts `A request you made passed its deadline at <time> before the user answered, so Codello closed it` and names the decision. If you still need it, post a new decision with a new deadline and facts that are still true; this is not posting an open decision again, because the old one is closed. If the CLI prints ``This host is older than this CLI and can't set a deadline. Run `codello restart`, then post it again.``, nothing was posted, so don't run `codello restart`: post it again without `deadline` and `timeSensitive` only if it can still be useful with no deadline, and say in your reply that its card has no deadline. If the CLI is older than the options, it refuses `--deadline` or `--time-sensitive` as an unknown option, or an entry with `has unknown field "deadline"`; do the same.
 
 ## Fold a decision that settles another into it
 
@@ -252,8 +252,8 @@ Run the command with `dangerouslyDisableSandbox: true`. The CLI talks to the loc
 | `codello decide "<question>" --multi --options "A\|B\|C" --recommended "A\|B"` | Offer up to 8 checkboxes; the recommended ones start checked |
 | `codello decide "<question>" --deadline <time>` | Close the decision at that time if the user hasn't answered; implies `--time-sensitive`. In `--file`, `"deadline"` |
 | `codello decide "<question>" --time-sensitive` | Send a Time Sensitive push for a decision that blocks urgent work and has no fixed end. In `--file`, `"timeSensitive": true` |
-| `codello decide revise <id> "<question>" --options "A\|B"` | Replace a decision you posted, keeping its id and place |
-| `codello decide revise <id> --file -` | The same, with one JSON entry read from stdin |
+| `codello decide revise <id> "<question>" --options "A\|B"` | Replace a decision you posted, keeping its id and place; removes any deadline |
+| `codello decide revise <id> --file -` | The same, with one JSON entry read from stdin; the only way to revise and keep a deadline |
 | `codello decide withdraw <id>...` | Remove decisions you posted; all or none |
 | `codello decide list [--json]` | List this session's decisions that have not reached you, with their ids |
 | `codello decide list --all [--json]` | List every live session's decisions that have not reached their agent; read-only |
