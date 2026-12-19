@@ -93,10 +93,12 @@ Your message was longer than 500 characters, so the session and the push show on
 
 The rest of the message never reached the user. If the cut part mattered, put it in your reply; do not run the command again only to resend it.
 
-Anything else means no push went out. Put the emergency at the top of your reply in plain words either way:
+Anything else means no push went out, except where the list says it may have. Put the emergency at the top of your reply in plain words either way:
 
 - `Not in a Codello session`: Codello did not spawn this PTY, so there is no session to alert from. Do not mention the command or its error.
-- `Codello is not running on this host. Start it with: codello start` or `Failed to connect to Codello on this host`: Codello is down or unreachable on this host, so it cannot send the push. Say that the alert did not go out.
+- `Codello is not running on this host. Start it with: codello start` or `Could not reach Codello on this host: <reason>`: the alert never reached Codello. Say that it did not go out.
+- `Codello on this host did not confirm this (<reason>), so it may have gone through. Running it again may push the user a second time.`: the connection ended before Codello answered. Say that the alert may not have gone out.
+- `Failed to connect to Codello on this host`: an older CLI prints this for both of the preceding cases, so the push may or may not have gone out. Say that the alert may not have gone out.
 - `Failed to raise the emergency: <reason>`, followed by `Tell the user directly in your reply instead.`: the host refused it or is older than this command. Say that the alert did not go out.
 - `error: required option '-m, --message <text>' not specified`: you left out `-m`. Run it again with a message.
 - `An emergency needs a message: ...`: `-m` was empty or only whitespace. Run it again with a message.
