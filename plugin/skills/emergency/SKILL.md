@@ -96,8 +96,8 @@ The rest of the message never reached the user. If the cut part mattered, put it
 Anything else means no push went out, except where the list says it may have. Put the emergency at the top of your reply in plain words either way:
 
 - `The session shows the emergency, but <reason>`, with exit code 1: the red status is up, and the reason says what is known about the push. An older CLI puts `Failed to raise the emergency:` in front of it.
-  - `no push was sent: ...` or `the push went to no device: ...`: no push went out. Say that the alert did not reach the user's devices, and give the reason. This one does not count toward the 5-minute limit, so run the command again only if the reason is fixed.
-  - `the push is not confirmed: ...`, including `It may still arrive.`: the push may or may not have gone out. Say so, and do not run the command again to find out.
+  - `no push was sent: ...`: no push went out. Say that the alert did not reach the user's devices, and give the reason. This one does not count toward the 5-minute limit, so run the command again only if the reason is fixed.
+  - `the push is not confirmed: ...`, including `It may still arrive.`, or `the push went to no device: Codello's cloud did not say why.`: the push may or may not have gone out. Say so, and do not run the command again to find out.
   - `no new push was sent: one went to Codello's cloud in the last 5 minutes, and the cloud has not confirmed it.`: the earlier push may or may not have gone out. Say so.
 - `Not in a Codello session`: Codello did not spawn this PTY, so there is no session to alert from. Do not mention the command or its error.
 - `Codello is not running on this host. Start it with: codello start` or `Could not reach Codello on this host: <reason>`: the alert never reached Codello. Say that it did not go out.
