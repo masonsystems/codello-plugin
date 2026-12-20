@@ -1,6 +1,6 @@
 ---
 name: decide
-description: "Post every decision only the user can make in one `codello decide --file -` call, a JSON list read from stdin, with any text the user approves in full in each decision's `draft`, where the user can edit it, and other long material in `details`; then end the turn, since the cards already show the session waiting and send the push. The user answers on their phone, and every answer comes back to you as one prompt. Never list the decisions in your reply, and never write \"see the reply\" in a decision. Needs a `codello` CLI with the `decide` command."
+description: "Post every decision only the user can make in one `codello decide --file -` call, a JSON list read from stdin, with any text the user approves in full in each decision's `draft`, where the user can edit it, and other long material in `details`; then end the turn, since the cards already show the session waiting and send the push. The user answers on their phone, and the answers from one call come back to you as one prompt. Never list the decisions in your reply, and never write \"see the reply\" in a decision. Needs a `codello` CLI with the `decide` command."
 ---
 
 # Put decisions to the user
@@ -13,7 +13,7 @@ Answers to your decisions:
 2. Two unrelated fixes are on this branch. Recommend shipping them in one PR. → (dismissed by you on iPhone)
 ```
 
-The prompt arrives when the user has answered or dismissed every open decision, when they tap Send answers to send what they have answered so far, or ahead of the next message they type.
+The prompt arrives when the user has answered or dismissed every decision from the same call, when they tap Send answers to send what they have answered so far, or ahead of the next message they type. Decisions you posted in another call don't hold it back, so answers to separate calls come in separate prompts. On an older host, the prompt waits for every open decision in the session.
 
 An answer the user typed in their own words may be a question or an objection rather than a choice: answer it before you act on that decision.
 
