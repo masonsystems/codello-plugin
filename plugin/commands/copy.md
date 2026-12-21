@@ -8,6 +8,8 @@ Put `$ARGUMENTS` on the clipboard of whatever device is **viewing this session**
 
 This is the remote twin of a local "copy to clipboard": the agent runs on the dev machine, but the clipboard that gets written is the one on the device the user is holding. The user taps **Copy** on the chip that appears over their terminal; that tap is what writes the clipboard (browsers only allow a clipboard write inside a real user gesture).
 
+For plain text the user will paste from your reply, such as a text message, you don't need this command: put the text in a fenced block labeled `message` in the reply, and Chat view shows it with a Copy button. Use this command when the formatting has to survive the paste, or when the user is in Terminal view.
+
 If `$ARGUMENTS` is empty, copy the thing just produced or discussed — a draft email, a summary, a table, a command. Ask only if that's genuinely ambiguous.
 
 **Write plain markdown, not HTML.** `codello copy --md` converts it to Gmail-safe HTML for you — inlining every style, matching Gmail's own font, and using a styled span for monospace because Gmail strips `<code>`. Getting those rules right by hand costs you ~2.4x the tokens and gets them subtly wrong in ways that only show up after a paste.
