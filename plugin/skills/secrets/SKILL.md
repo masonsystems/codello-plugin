@@ -91,7 +91,7 @@ Say in `--reason` why you are asking again.
 - **Never print the value.** No bare `codello secret get`, no `cat` of the file, no echoing it back to confirm, no putting it in a commit message or a log line. Everything you print is recorded where the value must not be.
 - **Use shell substitution, never your own eyes.** `$(codello secret get NAME)` moves the value without it entering the conversation. Opening the file with a tool puts the credential in your context, which is exactly what this avoids.
 - **Do not copy it into a file.** Not `.env`, not a config file, not a script, unless the user asks you to. The session holds it, so get it each time instead. A copy on disk outlives the session and is one more place the user has to scrub.
-- **Check `codello secret list` before you ask.** Asking for a key this session already holds wastes the user's attention.
+- **Check `codello secret list` before you ask.** Asking for a key this session already holds, or one it says is still open on the user's devices, wastes the user's attention.
 - **Say what it is for.** `--reason` is shown above the field. A request to paste a credential with no stated purpose is one the user should refuse, so give them what they need to say yes.
 - **Always name it.** An unnamed request still works, but the session does not keep the value, so you can use it only once, from the file.
 
@@ -102,7 +102,7 @@ Every ending is explicit and exits non-zero, so you can branch on it:
 | Ending | What it means | What to do |
 |--------|---------------|------------|
 | `Declined` | The user chose not to provide it | Stop asking. Say what you cannot do without it. |
-| `Timed out ..., but the request is still open` (exit 3) | Nobody answered within the window (default 10 minutes, maximum 30). The request stays on the user's devices, and the CLI sets the session to waiting unless it runs inside a subagent | End your turn and do not ask again. If you get the credential another way first, withdraw the request (see the next section). When the user sends it (or each name still open), Codello types a line into the session that says how to read it, usually `"$(codello secret get NAME)"`; continue from there. If the output says to set waiting yourself, run the command it gives first. The request survives a Codello restart. If one could not keep it, Codello types a message into the session telling you to ask again. |
+| `Timed out ..., but the request is still open` (exit 3) | Nobody answered within the window (default 10 minutes, maximum 30). The request stays on the user's devices, and the CLI sets the session to waiting unless it runs inside a subagent | End your turn and do not ask again. If you get the credential another way first, withdraw the request (see the next section). When the user sends it (or each name still open), Codello types a line into the session that says how to read it, usually `"$(codello secret get NAME)"`; continue from there. When the user declines it instead, Codello types "The user declined your secret request for …" into the session: do what the `Declined` row says. An older Codello server types nothing on a decline. If the output says to set waiting yourself, run the command it gives first. The request survives a Codello restart. If one could not keep it, Codello types a message into the session telling you to ask again. |
 | `Codello restarted while this waited for ..., but the request is still open` (exit 3) | Codello restarted during your wait and kept the request | The same as the row above: end your turn and do not ask again. |
 | `Timed out` (exit 1) | Nobody answered, and an older Codello server ended the request | Say you are blocked and what you need; do not loop. |
 | `The session closed` | The session went away while waiting | Nothing to do. |
@@ -130,7 +130,7 @@ On an older Codello server the command exits 1 with "This Codello server cannot 
 
 | Command | Purpose |
 |---------|---------|
-| `codello secret list` | Names this session holds, one per line |
+| `codello secret list` | Names this session holds, one per line. Names the user has not answered yet are on stderr, after "Still open on the user's devices"; don't ask for those again |
 | `codello secret request "NAME"` | Ask the user, or return at once if the session holds `NAME`. Name it in plain words, quoted |
 | `codello secret request "NAME 1" "NAME 2" …` | Ask for up to 10 names in one prompt |
 | `codello secret get "NAME"` | The value, for `$(…)` only. Matches regardless of case, spaces, and underscores |
