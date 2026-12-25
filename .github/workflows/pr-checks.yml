@@ -21,3 +21,8 @@ jobs:
         run: node scripts/plugin-version.mjs check-pr HEAD^1
       - name: Unit tests
         run: node --test tests/*.test.mjs
+      # The mod's tests under plugin/hooks/ run inside Claude Code, which needs
+      # no login for them. The version is pinned so a Claude Code release can't
+      # fail an unrelated PR; raise it when the mod uses something newer.
+      - name: Mod tests
+        run: npx --yes @anthropic-ai/claude-code@2.1.358 plugin test plugin
