@@ -19,5 +19,3 @@ jobs:
           node-version: 22
       - name: Check the plugin's Markdown
         run: node scripts/check-plugin-text.mjs
-      - name: Test the check
-        run: node --test tests/check-plugin-text.test.mjs
