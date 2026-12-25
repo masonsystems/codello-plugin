@@ -24,8 +24,15 @@ fi
 
 payload=$(cat)
 
-# Most Bash calls never name the CLI; skip starting node for them.
+# Start node only for a command that begins with the CLI's name, the only kind
+# the CLI allows. The rest of the payload doesn't count: `cwd` and
+# `transcript_path` name codello on every call in a folder such as
+# ~/src/codello. The CLI trims leading whitespace, so a command that begins with
+# some goes to it too, and so does a payload that isn't in this compact form.
 case $payload in
+  *'"command":"codello '*|*'"command":"codetogo '*) ;;
+  *'"command":" '*|*'"command":"\'*) ;;
+  *'"command":"'*) exit 0 ;;
   *codello*|*codetogo*) ;;
   *) exit 0 ;;
 esac
