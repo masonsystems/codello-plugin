@@ -40,3 +40,17 @@ test('past the bound, the oldest events fall off', async () => {
 
   expect(seqs(queue.batch())).toEqual([2, 3])
 })
+
+test('a latest event replaces the unsent one of its kind, behind the events pushed before it', async () => {
+  const queue = new EventQueue(10, 10)
+  const reply = (seq: number): OutboundEvent => ({ ...event(seq), kind: 'reply-text' })
+  queue.push(event(1))
+  queue.pushLatest(reply(2))
+  queue.push(event(3))
+  const inFlight = queue.batch()
+  queue.pushLatest(reply(4))
+  expect(seqs(inFlight)).toEqual([1, 2, 3])
+  expect(seqs(queue.batch())).toEqual([1, 3, 4])
+  queue.acknowledge(inFlight)
+  expect(seqs(queue.batch())).toEqual([4])
+})

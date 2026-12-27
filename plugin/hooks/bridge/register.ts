@@ -2,6 +2,7 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { BridgeLink, BridgeSend, BridgeSendStage, BridgeTurn } from '../../types'
 import { EventQueue } from './event-queue'
+import { LiveReply, liveReplyIntervalMs } from './live-reply'
 import { CHECK_MS, SETTLE_CHECKS, StoppedTeammates, WAKE_TEXT, configFiles, isNudgeOn } from './teammate-wake'
 import {
   AMBIENT_SOCKET_RELATIVE,
@@ -21,7 +22,9 @@ import {
 // The codello-bridge mod (COD-1821). It carries Codello chat sends into the
 // session without typing into the PTY, and tells the host when a turn starts
 // and ends, when the conversation compacts, and when a usage window moves.
-// The transcript stays chat's source of truth; this mod forwards no rows.
+// While Claude writes a reply it also posts the text so far, which Chat view
+// shows until the finished message lands (COD-3725). The transcript stays
+// chat's source of truth; this mod forwards no rows.
 //
 // Claude Code loads one module per plugin and takes one hook per event from it,
 // so these hooks also wake stopped teammates (teammate-wake.ts), which uses no
@@ -93,6 +96,17 @@ function emit($: EngineInterface, kind: string, fields: Record<string, unknown>)
   if (link === null) return
   seq += 1
   queue.push({ ...fields, seq, loadId, at: Date.now(), kind })
+  void drain($)
+}
+
+// The reply so far replaces the one still waiting to be sent, so a host that is
+// down or slow holds one of them, never a backlog ahead of the turn events.
+function emitReply($: EngineInterface, reply: LiveReply): void {
+  if (!link) return
+  const latest = reply.take()
+  if (latest === null) return
+  seq += 1
+  queue.pushLatest({ ...latest, seq, loadId, at: Date.now(), kind: 'reply-text' })
   void drain($)
 }
 
@@ -519,6 +533,38 @@ export const register: Register = on => {
     await setTurn($, { ...turn, isRunning: true })
     emit($, 'turn-start', { turnId: e.turnId })
     return next(e)
+  })
+
+  // The reply as Claude writes it. Every chunk is passed on as it came, and
+  // nothing here awaits the host: a chunk is added to a string, and a timer
+  // posts it. Only in a session Codello started, whose chat has no other
+  // source for this text, and only the main loop's.
+  on('turn.step', async function* ($, e, next) {
+    if (e.agentId !== undefined || !link || !isSpawned) return yield* next(e)
+    const reply = new LiveReply(`${e.turnId}:${e.index}`)
+    let timer: Timer | undefined
+    try {
+      const stream = next(e)
+      for await (const chunk of stream) {
+        const change = reply.add(chunk)
+        if (change === 'ended') {
+          timer?.cancel()
+          timer = undefined
+          emitReply($, reply)
+        } else if (change === 'grew') {
+          timer ??= $.clock.after(liveReplyIntervalMs(reply.length), () => {
+            timer = undefined
+            emitReply($, reply)
+          })
+        }
+        yield chunk
+      }
+      return await stream.result
+    } finally {
+      timer?.cancel()
+      reply.end()
+      emitReply($, reply)
+    }
   })
 
   // The one place a held text send is appended: the loop waits on this hook

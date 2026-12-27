@@ -23,6 +23,15 @@ export class EventQueue {
     if (this.events.length > this.maxEvents) this.events.splice(0, this.events.length - this.maxEvents)
   }
 
+  // Adds an event that makes every unsent one of its kind out of date, so
+  // however long the host is away, one of them waits at most. A batch in
+  // flight is a copy, and acknowledges by number, so it is not disturbed.
+  pushLatest(event: OutboundEvent): void {
+    const kept = this.events.filter(waiting => waiting.kind !== event.kind)
+    this.events.splice(0, this.events.length, ...kept)
+    this.push(event)
+  }
+
   // The next batch to send, oldest first; a copy, so a push or trim during the
   // send leaves it as it was.
   batch(): OutboundEvent[] {
