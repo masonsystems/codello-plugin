@@ -138,6 +138,18 @@ test('a background session never uses a link from its environment or its state, 
   expect(unset).toEqual(['CODELLO_BRIDGE_TOKEN', 'CODELLO_BRIDGE_SOCKET'])
 })
 
+test('any other session kind is an ordinary session, and uses its link', async ($, on) => {
+  mock.env(on, { CODELLO_BRIDGE_SOCKET: SOCKET, CODELLO_BRIDGE_TOKEN: TOKEN, CODELLO_SESSION: 'sess-1', CLAUDE_CODE_SESSION_KIND: 'interactive' })
+  const clock = mock.clock(on)
+  const { calls } = host(on, pollEnds)
+  await $.session.start(START)
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  await clock.advance(10)
+
+  expect(posted(calls)).toContain('"kind":"turn-start"')
+  expect(events(calls).every(call => call.init?.socketPath === SOCKET)).toBe(true)
+})
+
 test('a session moved to the background does not take up the link its state still holds', async ($, on) => {
   mock.env(on, { CODELLO_SESSION: 'sess-1', CLAUDE_CODE_SESSION_KIND: 'bg' })
   const clock = mock.clock(on)
@@ -540,6 +552,25 @@ test('a session Codello started that is not interactive opens no poll, and still
   expect(calls.filter(call => call.url.includes('/v1/inbound')).length).toBe(0)
   expect(posted(calls)).toContain('"kind":"session-start"')
   expect(posted(calls)).toContain('"kind":"turn-complete"')
+})
+
+test('a session that opens no poll still delivers the sends an earlier load left due', async ($, on) => {
+  mock.env(on, { CODELLO_SESSION: 'sess-1' })
+  const clock = mock.clock(on)
+  const { calls } = host(on, pollEnds)
+  on('command.list', () => ({ value: [] }))
+  earlierLoad(on, { isRunning: false, held: [{ id: 's1', text: 'next one', isCommand: false, stage: 'due', isAfterAbort: false }] })
+  turnWrites(on)
+  const submitted: string[] = []
+  on('prompt.submit', ($, e) => {
+    submitted.push(e.text)
+    return { text: e.text }
+  })
+  await $.session.start(NOT_INTERACTIVE)
+  await clock.advance(10)
+
+  expect(submitted).toEqual(['next one'])
+  expect(calls.some(call => call.url.includes('/v1/inbound'))).toBe(false)
 })
 
 test('a session found at the discovery socket polls though it is not interactive, as the desktop app’s are not', async ($, on) => {

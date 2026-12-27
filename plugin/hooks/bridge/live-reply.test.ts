@@ -44,6 +44,7 @@ function host(on: On, answer: (batch: Posted[]) => Promise<number> = async () =>
   on('env.set', () => ({ value: undefined }))
   on('turn.start', ($, e) => ({ turnId: e.turnId }))
   on('turn.complete', () => ({ text: '' }))
+  on('session.measure', ($, e) => ({ changed: e.changed }))
   on('http.fetch', async ($, e) => {
     const init: HttpInit | undefined = e.init
     if (e.url.includes('/v1/inbound')) return { value: { status: 409, ok: false, headers: {}, text: '' } }
@@ -264,10 +265,15 @@ test('an event the host never answers is sent again with the next one, after fiv
   await $.session.start(START)
   await clock.advance(1)
   await $.turn.start({ text: 'hi', turnId: 't1' })
-  await clock.advance(5_100)
+  // Still waiting for its answer, so nothing follows it yet.
+  await clock.advance(4_900)
+  await $.session.measure({ context: { window: 200_000 }, changed: ['rateLimits'], rateLimits: [] })
+  await clock.advance(1)
+  expect(batches[batches.length - 1]?.map(event => event.kind)).toEqual(['turn-start'])
+  await clock.advance(200)
   await $.turn.complete(COMPLETE)
   await clock.advance(1)
-  expect(batches[batches.length - 1]?.map(event => event.kind)).toEqual(['turn-start', 'turn-complete'])
+  expect(batches[batches.length - 1]?.map(event => event.kind)).toEqual(['turn-start', 'measure', 'turn-complete'])
 })
 
 test('once an event has gone ahead of a live-text post, only its own request carries what follows', async ($, on) => {
@@ -295,6 +301,31 @@ test('once an event has gone ahead of a live-text post, only its own request car
   answers[1]?.(200)
   await clock.advance(1)
   expect(kinds()[2]).toEqual(['turn-start'])
+})
+
+test('an event doesn’t wait for live text sent by the loop that had just sent another event', async ($, on) => {
+  mock.env(on, LINKED)
+  const clock = mock.clock(on)
+  let answerStart = (_status: number): void => undefined
+  const { batches } = host(on, async batch => {
+    if (batch.some(event => event.kind === 'turn-start')) return new Promise<number>(resolve => (answerStart = resolve))
+    return batch.every(event => event.kind === 'reply-text') ? new Promise<number>(() => undefined) : 200
+  })
+  model(on, clock, [text('hello')])
+  await $.session.start(START)
+  await clock.advance(1)
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  const { ended } = read($.turn.step(STEP))
+  await clock.advance(200)
+  await ended
+  answerStart(200)
+  await clock.advance(1)
+  const last = (): string[] | undefined => batches[batches.length - 1]?.map(event => event.kind)
+  expect(last()).toEqual(['reply-text'])
+
+  await $.turn.complete(COMPLETE)
+  await clock.advance(1)
+  expect(last()).toEqual(['reply-text', 'turn-complete'])
 })
 
 test('the end of a block waits for no host', async ($, on) => {
@@ -332,6 +363,22 @@ test('a fault in the live text never reaches the reply', () => {
   noEnd.add({ kind: 'thinking', index: 1, text: 'hmm' })
   noEnd.end()
   expect(timers.length).toBe(2)
+})
+
+test('after a fault, the step sends no more live text', () => {
+  const timers: (() => void)[] = []
+  let posts = 0
+  const post = (): void => {
+    posts += 1
+    throw new Error('a fault in the live text')
+  }
+  const follower = followReply('t1:0', { after: (_ms, then) => void timers.push(then), post })
+  follower.add(text('one'))
+  timers[0]?.()
+  follower.add(text('two'))
+  follower.add({ kind: 'thinking', index: 1, text: 'hmm' })
+  follower.end()
+  expect([posts, timers.length]).toEqual([1, 1])
 })
 
 test('a finished block is posted at once, and what Claude does next starts no other', async ($, on) => {
