@@ -16,6 +16,11 @@ export class EventQueue {
     return this.events.length
   }
 
+  // Whether an event of any other kind is waiting.
+  hasMoreThan(kind: string): boolean {
+    return this.events.some(event => event.kind !== kind)
+  }
+
   // Adds an event; past the bound, the oldest fall off the front, so a host
   // that is down costs a bounded amount of memory.
   push(event: OutboundEvent): void {

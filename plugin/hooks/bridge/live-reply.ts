@@ -1,8 +1,8 @@
 import type { TurnStepChunk } from 'claude-code'
 
 // The text of the reply Claude is writing, gathered from `turn.step`'s chunks
-// (COD-3725). It only gathers: register.ts decides when to post, so nothing
-// here waits.
+// (COD-3725), and when to post it. register.ts does the posting; nothing here
+// waits for the host.
 
 // The host shows no more than this much of a reply while it is written, and
 // the finished message arrives whole.
@@ -75,5 +75,48 @@ export class LiveReply {
     if (!this.hasNews) return null
     this.hasNews = false
     return { key: `${this.stepKey}:${this.part}`, text: this.text, isDone: !this.isBlockOpen }
+  }
+}
+
+export interface ReplyFollower {
+  add(chunk: TurnStepChunk): void
+  end(): void
+}
+
+// Gathers one step's reply and has it posted as it grows, and at once when a
+// block ends. It runs between Claude's chunks, so neither method throws: a fault
+// here ends this step's live text and touches nothing else.
+export function followReply(
+  stepKey: string,
+  deps: { after: (ms: number, then: () => void) => void; post: (reply: LiveReply) => void },
+): ReplyFollower {
+  const reply = new LiveReply(stepKey)
+  let isPostDue = false
+  let hasFailed = false
+  const guarded = (work: () => void): void => {
+    if (hasFailed) return
+    try {
+      work()
+    } catch {
+      hasFailed = true
+    }
+  }
+  return {
+    add: chunk =>
+      guarded(() => {
+        const change = reply.add(chunk)
+        if (change === 'ended') deps.post(reply)
+        if (change !== 'grew' || isPostDue) return
+        isPostDue = true
+        deps.after(liveReplyIntervalMs(reply.length), () => {
+          isPostDue = false
+          guarded(() => deps.post(reply))
+        })
+      }),
+    // A post still due finds nothing new to send.
+    end: () =>
+      guarded(() => {
+        if (reply.end()) deps.post(reply)
+      }),
   }
 }
