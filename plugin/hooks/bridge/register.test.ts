@@ -118,6 +118,64 @@ test('the token and the socket path are unset so the agent’s children do not i
   expect(unset).toEqual(['CODELLO_BRIDGE_TOKEN', 'CODELLO_BRIDGE_SOCKET'])
 })
 
+test('a background session never uses a link from its environment or its state, which is another session’s', async ($, on) => {
+  const linked = { CODELLO_BRIDGE_SOCKET: SOCKET, CODELLO_BRIDGE_TOKEN: TOKEN, CODELLO_SESSION: 'sess-1' }
+  mock.env(on, { ...linked, CLAUDE_CODE_SESSION_KIND: 'bg' })
+  const clock = mock.clock(on)
+  const kept: string[] = []
+  on('state.set', ($, e, next) => {
+    kept.push(e.key)
+    return next(e)
+  })
+  const { calls, unset } = host(on, pollEnds)
+  await $.session.start(START)
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  await clock.advance(10)
+
+  expect(calls.length).toBe(0)
+  expect(kept).not.toContain('link')
+  // Its own children don't inherit the link either.
+  expect(unset).toEqual(['CODELLO_BRIDGE_TOKEN', 'CODELLO_BRIDGE_SOCKET'])
+})
+
+test('any other session kind is an ordinary session, and uses its link', async ($, on) => {
+  mock.env(on, { CODELLO_BRIDGE_SOCKET: SOCKET, CODELLO_BRIDGE_TOKEN: TOKEN, CODELLO_SESSION: 'sess-1', CLAUDE_CODE_SESSION_KIND: 'interactive' })
+  const clock = mock.clock(on)
+  const { calls } = host(on, pollEnds)
+  await $.session.start(START)
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  await clock.advance(10)
+
+  expect(posted(calls)).toContain('"kind":"turn-start"')
+  expect(events(calls).every(call => call.init?.socketPath === SOCKET)).toBe(true)
+})
+
+test('a session moved to the background does not take up the link its state still holds', async ($, on) => {
+  mock.env(on, { CODELLO_SESSION: 'sess-1', CLAUDE_CODE_SESSION_KIND: 'bg' })
+  const clock = mock.clock(on)
+  on('state.get', ($, e) => ({ value: { value: e.key === 'link' ? { socketPath: SOCKET, token: TOKEN } : { isRunning: false, held: [] }, version: 1 } }))
+  const { calls } = host(on, pollEnds)
+  await $.session.start(START)
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  await clock.advance(10)
+
+  expect(calls.length).toBe(0)
+})
+
+test('a background session that found the host itself keeps that link through a reload', async ($, on) => {
+  mock.env(on, { HOME, CLAUDE_CODE_SESSION_KIND: 'bg' })
+  const clock = mock.clock(on)
+  on('state.get', ($, e) => ({ value: { value: e.key === 'link' ? { socketPath: OWN_SOCKET, token: OWN_TOKEN, isAmbient: true } : { isRunning: false, held: [] }, version: 1 } }))
+  const { calls } = host(on, pollEnds)
+  await $.session.start(START)
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  await clock.advance(10)
+
+  expect(posted(calls)).toContain('"kind":"turn-start"')
+  expect(events(calls).every(call => call.init?.socketPath === OWN_SOCKET)).toBe(true)
+  expect(hellos(calls)).toEqual([])
+})
+
 test('a host that refuses the connection never fails the event', async ($, on) => {
   mock.env(on, { CODELLO_BRIDGE_SOCKET: SOCKET, CODELLO_BRIDGE_TOKEN: TOKEN })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -475,6 +533,53 @@ test('a session Codello did not start finds the host at its discovery socket, th
   expect(posts.every(call => call.init?.socketPath === OWN_SOCKET)).toBe(true)
   expect(posts.every(call => call.init?.headers?.authorization === `Bearer ${OWN_TOKEN}`)).toBe(true)
   expect(posted(calls)).toContain('"kind":"session-start"')
+  expect(calls.some(call => call.url.includes('/v1/inbound') && call.init?.socketPath === OWN_SOCKET)).toBe(true)
+})
+
+// `claude -p` and the SDK. An open poll holds back the exit of such a session.
+const NOT_INTERACTIVE = { cwd: '/w', surface: null, isInteractive: false } as const
+
+test('a session Codello started that is not interactive opens no poll, and still posts its events', async ($, on) => {
+  mock.env(on, { CODELLO_BRIDGE_SOCKET: SOCKET, CODELLO_BRIDGE_TOKEN: TOKEN, CODELLO_SESSION: 'sess-1' })
+  const clock = mock.clock(on)
+  const { calls } = host(on, pollEnds)
+  await $.session.start(NOT_INTERACTIVE)
+  await clock.advance(10)
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  await $.turn.complete(COMPLETE)
+  await clock.advance(10)
+
+  expect(calls.filter(call => call.url.includes('/v1/inbound')).length).toBe(0)
+  expect(posted(calls)).toContain('"kind":"session-start"')
+  expect(posted(calls)).toContain('"kind":"turn-complete"')
+})
+
+test('a session that opens no poll still delivers the sends an earlier load left due', async ($, on) => {
+  mock.env(on, { CODELLO_SESSION: 'sess-1' })
+  const clock = mock.clock(on)
+  const { calls } = host(on, pollEnds)
+  on('command.list', () => ({ value: [] }))
+  earlierLoad(on, { isRunning: false, held: [{ id: 's1', text: 'next one', isCommand: false, stage: 'due', isAfterAbort: false }] })
+  turnWrites(on)
+  const submitted: string[] = []
+  on('prompt.submit', ($, e) => {
+    submitted.push(e.text)
+    return { text: e.text }
+  })
+  await $.session.start(NOT_INTERACTIVE)
+  await clock.advance(10)
+
+  expect(submitted).toEqual(['next one'])
+  expect(calls.some(call => call.url.includes('/v1/inbound'))).toBe(false)
+})
+
+test('a session found at the discovery socket polls though it is not interactive, as the desktop app’s are not', async ($, on) => {
+  mock.env(on, { HOME })
+  const clock = mock.clock(on)
+  const { calls } = host(on, discovers())
+  await $.session.start(NOT_INTERACTIVE)
+  await clock.advance(10)
+
   expect(calls.some(call => call.url.includes('/v1/inbound') && call.init?.socketPath === OWN_SOCKET)).toBe(true)
 })
 

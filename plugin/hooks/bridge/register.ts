@@ -2,6 +2,7 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { BridgeLink, BridgeSend, BridgeSendStage, BridgeTurn } from '../../types'
 import { EventQueue } from './event-queue'
+import { followReply, type LiveReply } from './live-reply'
 import { CHECK_MS, SETTLE_CHECKS, StoppedTeammates, WAKE_TEXT, configFiles, isNudgeOn } from './teammate-wake'
 import {
   AMBIENT_SOCKET_RELATIVE,
@@ -21,7 +22,9 @@ import {
 // The codello-bridge mod (COD-1821). It carries Codello chat sends into the
 // session without typing into the PTY, and tells the host when a turn starts
 // and ends, when the conversation compacts, and when a usage window moves.
-// The transcript stays chat's source of truth; this mod forwards no rows.
+// While Claude writes a reply it also posts the text so far, which Chat view
+// shows until the finished message lands (COD-3725). The transcript stays
+// chat's source of truth; this mod forwards no rows.
 //
 // Claude Code loads one module per plugin and takes one hook per event from it,
 // so these hooks also wake stopped teammates (teammate-wake.ts), which uses no
@@ -52,12 +55,20 @@ const MAX_BACKOFF_MS = 5_000
 // never answers, and a hook's clock stops while a `$` call is in flight, so
 // nothing else bounds the wait.
 const HELLO_TIMEOUT_MS = 1_500
+// How long a post may go unanswered. Claude Code waits for an open request
+// before a `claude -p` exits, and gives one 30 seconds unless told otherwise.
+// An event stays queued for the next post, and the host drops a second copy.
+// Live text gets less, so it moves again soon; the next post carries all of it.
+const EVENTS_TIMEOUT_MS = 5_000
+const REPLY_TIMEOUT_MS = 2_000
 
 // `undefined` until this load's session.start has looked; `null` when no host
 // was configured, which turns every emit into nothing.
 let link: BridgeLink | null | undefined
 const queue = new EventQueue(MAX_QUEUE, MAX_BATCH)
-let isDraining = false
+// The loop that is posting events, if any, and whether its post in flight
+// carries live text and nothing else.
+let posting: { isReplyOnly: boolean } | null = null
 let seq = 0
 // A fresh id per module load, so the host can see a hot reload in the stream.
 const loadId = crypto.randomUUID()
@@ -96,34 +107,49 @@ function emit($: EngineInterface, kind: string, fields: Record<string, unknown>)
   void drain($)
 }
 
+// The reply so far replaces the one still waiting to be sent, so a host that is
+// down or slow holds one of them, never a backlog ahead of the turn events.
+function emitReply($: EngineInterface, reply: LiveReply): void {
+  const latest = reply.take()
+  if (latest === null) return
+  seq += 1
+  queue.pushLatest({ ...latest, seq, loadId, at: Date.now(), kind: 'reply-text' })
+  void drain($)
+}
+
 function headers(target: BridgeLink): Record<string, string> {
   return { authorization: `Bearer ${target.token}`, 'content-type': 'application/json' }
 }
 
 // One POST in flight at a time, so the host receives events in emit order.
 // A failed POST keeps the queue; the next emit or poll retries it.
+//
+// The one exception: an event doesn't wait for a post that carries live text
+// and nothing else. A second loop takes over and sends that text again ahead of
+// the event, because the text is still in the queue. The host drops whichever
+// copy comes second by its number, so it still sees everything once, in order.
 async function drain($: EngineInterface): Promise<void> {
-  if (isDraining || !link) return
-  isDraining = true
+  if (!link || (posting !== null && !(posting.isReplyOnly && queue.hasMoreThan('reply-text')))) return
+  const mine = { isReplyOnly: false }
+  posting = mine
   try {
-    while (queue.size > 0 && link) {
+    while (posting === mine && queue.size > 0 && link) {
       const batch = queue.batch()
-      const sent = await $.http
-        .fetch(BRIDGE_ORIGIN + EVENTS_PATH, {
-          method: 'POST',
-          socketPath: link.socketPath,
-          headers: headers(link),
-          body: JSON.stringify({ events: batch }),
-        })
-        .then(
-          res => res.ok,
-          () => false,
-        )
-      if (!sent) return
+      mine.isReplyOnly = !queue.hasMoreThan('reply-text')
+      const res = await $.http.fetch(BRIDGE_ORIGIN + EVENTS_PATH, {
+        method: 'POST',
+        socketPath: link.socketPath,
+        headers: headers(link),
+        body: JSON.stringify({ events: batch }),
+        timeoutMs: mine.isReplyOnly ? REPLY_TIMEOUT_MS : EVENTS_TIMEOUT_MS,
+      })
+      if (!res.ok) return
       queue.acknowledge(batch)
     }
+  } catch {
+    // The host is away; the queue keeps what it did not take.
   } finally {
-    isDraining = false
+    if (posting === mine) posting = null
   }
 }
 
@@ -390,6 +416,13 @@ async function hello($: EngineInterface): Promise<BridgeLink | null> {
 // session is here, takes up whatever an earlier load left undelivered, and
 // starts the inbound poll. The loops start from a timer so the hook that
 // called this, which the first prompt waits on, returns at once.
+//
+// A `claude -p` that Codello started gets no poll: Claude Code waits for an
+// open request before it exits, and the host holds a poll for 20 seconds
+// (COD-3736). The host then types a chat message into the terminal, as it does
+// for any session whose mod isn't polling. A discovered session has no terminal
+// to type into, so it polls even when it isn't interactive, as the desktop
+// app's sessions aren't.
 async function connect($: EngineInterface, found: BridgeLink): Promise<void> {
   link = found
   // An environment link was written by resolveLink, before `next(e)`; a
@@ -399,7 +432,7 @@ async function connect($: EngineInterface, found: BridgeLink): Promise<void> {
   await takeUpTurn($, kept)
   kept = IDLE
   $.clock.after(0, () => {
-    void pollLoop($, found)
+    if (startIsInteractive || found.isAmbient === true) void pollLoop($, found)
     void deliverDue($)
   })
 }
@@ -407,19 +440,26 @@ async function connect($: EngineInterface, found: BridgeLink): Promise<void> {
 // Reads the host's address from the environment on a cold start, then unsets
 // both variables so no Bash child inherits them. A hot reload finds them gone
 // and takes the link the first load kept in session state.
+//
+// A background session (`claude --bg`, `/background`) takes neither. It gets
+// the environment of whatever started Claude Code's shared background service,
+// so a link there belongs to another session, and what this one wrote would
+// show in that session's chat (COD-3745). Only a link it was handed at the
+// discovery socket is its own.
 async function resolveLink($: EngineInterface): Promise<BridgeLink | null> {
+  const isBackground = (await $.env.get('CLAUDE_CODE_SESSION_KIND')) === 'bg'
   const socketPath = await $.env.get('CODELLO_BRIDGE_SOCKET')
   const token = await $.env.get('CODELLO_BRIDGE_TOKEN')
   if (socketPath && token) {
     const found: BridgeLink = { socketPath, token }
-    await $.state.set(LINK, found)
+    if (!isBackground) await $.state.set(LINK, found)
     // Best effort: a refused unset leaves a variable inherited, not the link down.
     await $.env.set('CODELLO_BRIDGE_TOKEN', undefined).catch(() => undefined)
     await $.env.set('CODELLO_BRIDGE_SOCKET', undefined).catch(() => undefined)
-    return found
+    if (!isBackground) return found
   }
-  const kept = await $.state.get(LINK)
-  return kept.value ?? null
+  const kept = (await $.state.get(LINK)).value ?? null
+  return isBackground && kept?.isAmbient !== true ? null : kept
 }
 
 // Checks the teammates once a second, until no stopped one has work to wait for.
@@ -519,6 +559,27 @@ export const register: Register = on => {
     await setTurn($, { ...turn, isRunning: true })
     emit($, 'turn-start', { turnId: e.turnId })
     return next(e)
+  })
+
+  // The reply as Claude writes it. Every chunk is passed on as it came, and
+  // nothing here awaits the host. Only the main loop's, and only in a session
+  // Codello started, whose Chat view otherwise reads this text off the screen.
+  on('turn.step', async function* ($, e, next) {
+    if (e.agentId !== undefined || !link || !isSpawned) return yield* next(e)
+    const live = followReply(`${e.turnId}:${e.index}`, {
+      after: (ms, then) => void $.clock.after(ms, then),
+      post: reply => emitReply($, reply),
+    })
+    try {
+      const stream = next(e)
+      for await (const chunk of stream) {
+        live.add(chunk)
+        yield chunk
+      }
+      return await stream.result
+    } finally {
+      live.end()
+    }
   })
 
   // The one place a held text send is appended: the loop waits on this hook
