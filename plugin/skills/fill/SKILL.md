@@ -93,6 +93,7 @@ codello fill --site https://shop.example --card --reason "Buy the water filters,
 
 - Put what you are buying and the total in `--reason`. The user picks one of their saved Bitwarden cards and approves on their phone.
 - `ok` means the card is in the page. Nothing was submitted. Fill in the billing address and whatever else the page needs, check the total, and place the order only if the user asked you to buy this at that price. If the total is higher than your reason said, ask first.
+- A field the saved card has no value for, such as a missing security code, stays empty and the command still ends `ok`. If the site then says a card field is missing, ask the user to add that value to the card in Bitwarden, and run the command again.
 - Never read the card fields back: no script that reads their values, and no attempt to unmask them. To check the page, look for the site's own error messages.
 - Record the card ID from stderr as you do for a login, with which purchases it is for, and pass it as `--login <id>` with `--card` next time. `--card` can't be combined with `--code`, `--passkey`, or `--username`.
 - On `fill_failed`, read whether stderr says that nothing was filled or that the outcome is unknown. When it is unknown, check the page before you do anything else, and never place the order on a guess.
