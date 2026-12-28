@@ -1,6 +1,6 @@
 ---
 name: fill
-description: "Sign a browser in to a site with `codello fill`: the user approves on their phone and the browser extension fills the login form, so the password never reaches you. Use when a task needs a page behind a login (a bank, a dashboard, a vendor portal) and you drive a browser, when you are about to ask the user for a password, a sign-in code, or to log in by hand, when a site asks for a one-time or 2FA code, or when `codello fill` printed an error, `fill_failed`, `expired`, or `cancelled`."
+description: "Sign a browser in to a site with `codello fill`: the user approves on their phone and the browser extension fills the login form, so the password never reaches you. Use when a task needs a page behind a login (a bank, a dashboard, a vendor portal) and you drive a browser, when you are about to ask the user for a password, a sign-in code, or to log in by hand, when a site asks for a one-time or 2FA code, when a checkout page asks for a credit card, or when `codello fill` printed an error, `fill_failed`, `expired`, or `cancelled`."
 ---
 
 # Sign a browser in with `codello fill`
@@ -83,6 +83,26 @@ Never ask the user for a one-time code in the chat, and never type one yourself.
 
 If `codello fill --code` says the host is too old for `--code`, tell the user that their host needs an upgrade and `codello restart`, and post `codello task "Enter the sign-in code in the browser on <origin>" --where mac` so they finish the sign-in themselves. Never ask for the code, and never accept or type a code the user sends in an answer.
 
+## Fill a payment card
+
+When a checkout page asks for a credit card and the user asked you to buy something, never ask for the card in the chat, and never type one yourself. Start this in the background, then open the checkout page and choose to pay by card if the page asks:
+
+```bash
+codello fill --site https://shop.example --card --reason "Buy the water filters, \$42.10" &
+```
+
+- Put what you are buying and the total in `--reason`. The user picks one of their saved Bitwarden cards and approves on their phone.
+- `ok` means the card is in the page. Nothing was submitted. Fill in the billing address and whatever else the page needs, check the total, and place the order only if the user asked you to buy this at that price. If the total is higher than your reason said, ask first.
+- A field the saved card has no value for, such as a missing security code, stays empty and the command still ends `ok`. If the site then says a card field is missing, ask the user to add that value to the card in Bitwarden, and run the command again.
+- Never read the card fields back: no script that reads their values, and no attempt to unmask them. To check the page, look for the site's own error messages.
+- Record the card ID from stderr as you do for a login, with which purchases it is for, and pass it as `--login <id>` with `--card` next time. `--card` can't be combined with `--code`, `--passkey`, or `--username`.
+- On `fill_failed`, read whether stderr says that nothing was filled or that the outcome is unknown. When it is unknown, check the page before you do anything else, and never place the order on a guess.
+- If stderr says the card fields are in the payment provider's frame, the user clicks **Enable card payment frames** on the extension's options page. Ask with `codello task`, then run the command again.
+- If stderr says that no connected app can show the request, ask the user to open the session in an up-to-date Codello app that is paired with this host. The request appears by itself.
+- If the command says the host is too old for `--card`, or that `--card` is an unknown option, tell the user that their host needs an upgrade and `codello restart`, and post `codello task "Enter the card in the browser on <origin>" --where mac` so they enter it themselves.
+
+An expired payment request leaves no **Ask again** button. Tell the user, and run it again only if they still want the purchase.
+
 ## When no page reaches Codello
 
 For the local browser, a request that no page on the site reaches within 45 seconds ends `cancelled`, before the user is asked. Its stderr says what to check:
@@ -94,6 +114,6 @@ For the local browser, a request that no page on the site reaches within 45 seco
 
 ## Rules
 
-- Never ask the user to paste a password into the chat, and never read one from the Keychain or Bitwarden yourself.
+- Never ask the user to paste a password or a card number into the chat, and never read one from the Keychain or Bitwarden yourself.
 - One request at a time per site. When two sessions sign in to one site at once, pass `--tab <id>` so each grant goes to its own tab.
 - After an approved fill, the grant is used once. To sign in again later, run `codello fill` again.
