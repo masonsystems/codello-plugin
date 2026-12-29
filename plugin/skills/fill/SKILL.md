@@ -129,11 +129,13 @@ If `--pay-to` is an unknown option, the CLI is older. Leave the three options ou
 
 ### A checkout page that is already open
 
-A checkout page is often the answer to a form post, and reloading it can start the checkout over. Never reload it, even when stderr says to, as an older host does. Start `codello fill --card` in the background and leave the page open. The extension usually brings a page that loaded in the last 3 minutes to the request within seconds. If the page is older than that, or 3 other tabs have loaded a page since, run this in the page right after you start the command. Otherwise, run it only if stderr says that no checkout page has reached Codello yet. It brings the page to the request and doesn't reload it:
+A checkout page is often the answer to a form post, and reloading it can start the checkout over. Never reload it, even when stderr says to, as an older host does. Start `codello fill --card` in the background and leave the page open. The extension usually brings a page that loaded in the last 3 minutes to the request within seconds. If the page is older than that, or 3 other tabs have loaded a page since, run this in the page right after you start the command. Otherwise, run it if stderr says that no checkout page has reached Codello yet, that the page is no longer on the approval card, or that you should load or reload the page. This call brings the page to the request and doesn't reload it:
 
 ```js
 history.replaceState(history.state, '', location.href)
 ```
+
+When the extension is too old, wait until the user has reloaded it before you run the call. A sandbox browser whose image was rebuilt has no page open, so load the checkout page there.
 
 If the request ends `cancelled` because no checkout page reached Codello, do both steps again.
 
