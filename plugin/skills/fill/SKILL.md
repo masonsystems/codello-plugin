@@ -105,7 +105,7 @@ When a payment card request expires, follow the `expired` row in the table above
 
 ### A checkout page that is already open
 
-A checkout page is often the answer to a form post, and reloading it can start the checkout over. For 3 minutes after the page loads, and again after each request for it ends, the extension brings it to a new request within seconds. If the page has been open longer than that, start `codello fill --card`, then run this in the page. It brings the page to the request and doesn't reload it:
+A checkout page is often the answer to a form post, and reloading it can start the checkout over. Start `codello fill --card` and leave the page open: the extension usually brings it to the request within seconds. If stderr says that no checkout page has reached Codello yet, as when the page has been open for more than 3 minutes or several other pages have loaded since, run this in the page. It brings the page to the request and doesn't reload it:
 
 ```js
 history.replaceState(null, '', location.href)
