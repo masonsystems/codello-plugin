@@ -1,5 +1,5 @@
 // COD-3803: the SessionStart text gains the line about codello complain only
-// while CODELLO_AGENT_COMPLAINTS_MARKER names a file that exists, and the
+// while the file CODELLO_AGENT_COMPLAINTS_MARKER names holds "on", and the
 // output is valid JSON either way.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
