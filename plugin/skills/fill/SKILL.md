@@ -63,6 +63,7 @@ For the local browser, Codello checks the browser before it waits and fails with
 - **The site isn't enabled.** The user clicks the Codello Credential Relay toolbar button, enters the origin under **Site**, clicks **Enable**, and allows access in the browser's prompt.
 - **Bitwarden isn't set up, or is signed out.** The user runs `codello credential-relay bitwarden login` at the computer.
 - **No credential item for the site.** The site has no saved login on that exact origin. Tell the user which origin you asked for; don't guess another one.
+- **"Left out for this site" after "No credential item", or a line that says saved logins were left out.** The user has a login for the site, but a setting or its saved address keeps Codello from offering it. Never say they have no login. Tell them what the message says hid it. After they change the login in Bitwarden, they lock and unlock Bitwarden in Codello, because Codello reads the vault again only then. Then run `codello fill` again.
 
 Ask the user for the step with `codello task` (a step by hand at the Mac), quoting the step the message gave. When they're done, run `codello fill` again. Don't loop on it while the step is still missing.
 
