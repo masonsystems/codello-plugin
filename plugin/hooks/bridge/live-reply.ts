@@ -50,8 +50,9 @@ export class LiveReply {
       return null
     }
     if (chunk.kind !== 'text') return this.end() ? 'ended' : null
-    if (chunk.text === '') return null
-    if (this.blockIndex === null || (this.afterEngine && chunk.index <= this.blockIndex)) {
+    const retry = this.afterEngine && this.blockIndex !== null && chunk.index <= this.blockIndex
+    if (chunk.text === '') return retry && this.end() ? 'ended' : null
+    if (this.blockIndex === null || retry) {
       this.part += 1
       this.text = ''
     }

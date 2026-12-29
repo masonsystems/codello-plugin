@@ -82,6 +82,17 @@ test('a retry starts over under a new key when the block index resets', () => {
   expect(reply.end()).toBe(false)
 })
 
+test('an empty first block still identifies a retry', () => {
+  const reply = new LiveReply('t1:0')
+  reply.add(text('old', 0))
+  reply.take()
+  reply.add(engine(1))
+  reply.add(text('', 0))
+  reply.add(engine(2))
+  reply.add(text('new', 1))
+  expect(reply.take()).toEqual({ key: 't1:0:2', text: 'new', isDone: false })
+})
+
 test('citations keep earlier text and the same key across adjacent blocks', () => {
   const reply = new LiveReply('t1:0')
   reply.add(text('First. ', 0))
