@@ -93,7 +93,7 @@ codello fill --site https://shop.example --card --reason "Buy the water filters,
 
 - Put what you are buying and the total in `--reason`. The user picks one of their saved Bitwarden cards and approves on their phone.
 - `ok` means the card is in the page. Nothing was submitted. Fill in the billing address and whatever else the page needs, check the total, and ask the user before you place the order, unless they already told you to buy this at that price or [approved the payment with the card](#ask-for-the-card-and-the-payment-together). If the total is higher than they agreed to, ask first.
-- A field the saved card has no value for, such as a missing security code, stays empty and the command still ends `ok`. If the site then says a card field is missing, ask the user to add that value to the card in Bitwarden, and run the command again.
+- A field the saved card has no value for, such as a missing security code, stays empty and the command still ends `ok`. If the site then says a card field is missing, ask the user to add that value to the card in Bitwarden, and run the command again, with the same payment options if you used them.
 - Never read the card fields back: no script that reads their values, and no attempt to unmask them. To check the page, look for the site's own error messages.
 - Record the card ID from stderr as you do for a login, with which purchases it is for, and pass it as `--login <id>` with `--card` next time. `--card` can't be combined with `--code`, `--passkey`, or `--username`.
 - On `fill_failed`, read whether stderr says that nothing was filled or that the outcome is unknown. When it is unknown, check the page before you do anything else, and never place the order on a guess.
@@ -114,16 +114,18 @@ codello fill --site https://shop.example --card --reason "Buy the water filters"
 ```
 
 - `--pay-to` is who gets the money, as the page names it.
-- `--total` is the most you will pay, with a dot for decimals and a three-letter currency code. Include card fees, tax, and tip. Never pad it: when the fee appears only after the card is filled, say in `--reason` what the extra is for.
+- `--total` is the most you will pay, with a dot for decimals and a three-letter currency code. Include card fees, tax, and tip. Never add a guess. When a fee appears only after the card is filled, include it only if the site states the amount or the rate beforehand, and say so in `--reason`.
 - `--click` names what you will click after the fill, in order, up to 5, with the one that pays last. Name each control as the page labels it.
-- Leave all three out when you don't know the total. The approval then covers the fill only.
+- Leave all three out when you can't work out the exact total. The approval then covers the fill only.
 
 `ok` alone doesn't mean that you may pay. Read stderr:
 
 - **It says the user also approved one payment.** Follow it exactly. Codello can't check the page's total or stop you, so the check is yours: read the page before the last click. If the page shows a higher total, another currency, or another payee, or needs a click you didn't list, stop and run `codello fill --card` again with the new values.
 - **It says the approval doesn't cover paying.** The user's app or host is too old to show the payment. Ask with `codello decide` before you place the order.
 
-The approval covers one payment. Click the control that pays once. If the payment is declined, or you can't tell what happened, don't click it again and don't reload the page: find out whether the payment went through, tell the user, and get a new approval before another attempt.
+A fill that ends `fill_failed`, or with any outcome other than `ok`, covers no payment, even if the card fields look complete.
+
+The approval covers one payment. It also ends if you run `codello fill --card` again or start the checkout over, so pass all three options again on a new run and go by the new answer only. Click the control that pays once. If the payment is declined, or you can't tell what happened, don't click it again and don't reload the page: find out whether the payment went through, tell the user, and get a new approval before another attempt.
 
 If `--pay-to` is an unknown option, the CLI is older. Leave the three options out, and ask before you pay.
 
