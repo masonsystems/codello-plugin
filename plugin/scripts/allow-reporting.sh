@@ -1,9 +1,12 @@
 #!/bin/sh
 # PreToolUse hook on Bash: let an agent run its own `codello session-status`,
-# `codello decide`, `codello done`, `codello task`, and `codello card` without a
-# permission prompt (COD-2549, COD-2734, COD-3306).
+# `codello decide`, `codello done`, `codello task`, `codello card`, and
+# `codello complain` without a permission prompt (COD-2549, COD-2734, COD-3306,
+# COD-3803).
 #
-# The plugin tells every agent to run these, and each only reports to the user.
+# The plugin tells every agent to run these, `complain` only while the account
+# allows it. Each only reports to the user, or, for `complain`, to Codello's
+# developers.
 # An allow rule such as `Bash(codello session-status *)` misses some of them:
 # Claude Code splits a command at a `;` even inside a quoted -m message, and a
 # decide heredoc can land on a prompt too. The codello CLI decides: it prints an
