@@ -9,15 +9,15 @@ import type { TurnStepChunk } from 'claude-code'
 export const LIVE_REPLY_MAX_CHARS = 64_000
 
 export interface LiveReplyText {
-  // Names one text block of one attempt; a new key replaces the text before it.
+  // Adjacent text blocks in one attempt share a key.
   key: string
   text: string
-  // The block is finished or was cut off, so the next message in the transcript
+  // The reply is finished or was cut off, so the next message in the transcript
   // is this text, whatever another plugin made of its words.
   isDone: boolean
 }
 
-// What a chunk did to the reply: more text, the end of a block, or nothing.
+// A chunk adds text, ends the reply, or leaves it alone.
 export type LiveReplyChange = 'grew' | 'ended' | null
 
 // How long to gather text between two posts. Each post carries the whole text
@@ -31,7 +31,8 @@ export function liveReplyIntervalMs(length: number): number {
 export class LiveReply {
   private text = ''
   private part = 0
-  private isBlockOpen = false
+  private blockIndex: number | null = null
+  private afterEngine = false
   private hasNews = false
 
   constructor(private readonly stepKey: string) {}
@@ -40,32 +41,34 @@ export class LiveReply {
     return this.text.length
   }
 
-  // Takes one chunk and says what it did.
-  //
-  // When a connection drops mid-reply, Claude Code sends the request again
-  // inside the same step, and the second attempt's text carries the same block
-  // index as the first's. What separates them is the `engine` chunks between:
-  // one block's text arrives with none inside it (measured on 2.1.358, pings
-  // included). So any chunk but text ends the block, and text after it starts
-  // over under a new key.
+  // Claude Code sends engine chunks between citations and before a retry.
+  // Wait for the next text block to tell them apart. Citations advance the
+  // index, while a retry starts over within the same step.
   add(chunk: TurnStepChunk): LiveReplyChange {
+    if (chunk.kind === 'engine') {
+      this.afterEngine = true
+      return null
+    }
     if (chunk.kind !== 'text') return this.end() ? 'ended' : null
-    if (chunk.text === '') return null
-    if (!this.isBlockOpen) {
-      this.isBlockOpen = true
+    const retry = this.afterEngine && this.blockIndex !== null && chunk.index <= this.blockIndex
+    if (chunk.text === '') return retry && this.end() ? 'ended' : null
+    if (this.blockIndex === null || retry) {
       this.part += 1
       this.text = ''
     }
+    this.blockIndex = chunk.index
+    this.afterEngine = false
     if (this.text.length >= LIVE_REPLY_MAX_CHARS) return null
     this.text = (this.text + chunk.text).slice(0, LIVE_REPLY_MAX_CHARS)
     this.hasNews = true
     return 'grew'
   }
 
-  // The block being written is over; true when there was one.
+  // End the reply once, even if several tool chunks follow it.
   end(): boolean {
-    if (!this.isBlockOpen) return false
-    this.isBlockOpen = false
+    this.afterEngine = false
+    if (this.blockIndex === null) return false
+    this.blockIndex = null
     this.hasNews = true
     return true
   }
@@ -74,7 +77,7 @@ export class LiveReply {
   take(): LiveReplyText | null {
     if (!this.hasNews) return null
     this.hasNews = false
-    return { key: `${this.stepKey}:${this.part}`, text: this.text, isDone: !this.isBlockOpen }
+    return { key: `${this.stepKey}:${this.part}`, text: this.text, isDone: this.blockIndex === null }
   }
 }
 
@@ -84,7 +87,7 @@ export interface ReplyFollower {
 }
 
 // Gathers one step's reply and has it posted as it grows, and at once when a
-// block ends. It runs between Claude's chunks, so neither method throws: a fault
+// reply ends. It runs between Claude's chunks, so neither method throws: a fault
 // here ends this step's live text and touches nothing else.
 export function followReply(
   stepKey: string,
