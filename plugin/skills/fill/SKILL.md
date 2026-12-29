@@ -98,18 +98,20 @@ codello fill --site https://shop.example --card --reason "Buy the water filters,
 - Record the card ID from stderr as you do for a login, with which purchases it is for, and pass it as `--login <id>` with `--card` next time. `--card` can't be combined with `--code`, `--passkey`, or `--username`.
 - On `fill_failed`, read whether stderr says that nothing was filled or that the outcome is unknown. When it is unknown, check the page before you do anything else, and never place the order on a guess.
 - If stderr says the card fields are in the payment provider's frame, the user clicks **Enable card payment frames** on the extension's options page. Ask with `codello task`, then run the command again.
-- If stderr says that the push notification reached no device, ask the user to open this session in Codello. The request appears by itself. If stderr says that no connected Codello app can show the request, the host is older and that can be wrong: the push may have reached the user's phone, so don't repeat it to them as the reason.
+- If stderr says that the push notification reached no device, ask the user to open this session in Codello. The request appears by itself. If stderr says that no connected Codello app can show the request, the host is older and that can be wrong: the push may have reached the user's phone, so don't repeat it to them as the reason. Keep waiting for the command to finish.
 - If the command says the host is too old for `--card`, or that `--card` is an unknown option, tell the user that their host needs an upgrade and `codello restart`, and post `codello task "Enter the card in the browser on <origin>" --where mac` so they enter it themselves.
 
 When a payment card request expires, follow the `expired` row in the table above, with one difference: leave the checkout page open instead of reloading it. The user's tap on **Ask again** sends you a prompt to run `codello fill --card` again. If stderr doesn't say that the request stays with **Ask again**, as on an older host, tell the user, and run it again only if they still want the purchase.
 
 ### A checkout page that is already open
 
-A checkout page is often the answer to a form post, and reloading it can start the checkout over. Start `codello fill --card` and leave the page open: the extension usually brings it to the request within seconds. If stderr says that no checkout page has reached Codello yet, as when the page has been open for more than 3 minutes or several other pages have loaded since, run this in the page. It brings the page to the request and doesn't reload it:
+A checkout page is often the answer to a form post, and reloading it can start the checkout over. Never reload it, even when stderr says to, as an older host does. Start `codello fill --card` in the background and leave the page open. The extension usually brings a page that loaded in the last 3 minutes to the request within seconds. If the page is older than that, or 3 other tabs have loaded a page since, run this in the page right after you start the command. Otherwise, run it only if stderr says that no checkout page has reached Codello yet. It brings the page to the request and doesn't reload it:
 
 ```js
-history.replaceState(null, '', location.href)
+history.replaceState(history.state, '', location.href)
 ```
+
+If the request ends `cancelled` because no checkout page reached Codello, do both steps again.
 
 ## When no page reaches Codello
 
