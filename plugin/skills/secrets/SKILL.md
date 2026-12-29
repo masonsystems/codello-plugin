@@ -147,7 +147,7 @@ On an older Codello server the command exits 1 with "This Codello server cannot 
 
 The server holds each named secret in memory until the session closes. The server never writes it to disk and never sends it to the cloud. It survives `codello restart` and `codello upgrade`, which hand it to the replacement server. A Codello stop, crash, or reboot loses it; when `codello secret get` exits 1 for a name you used before, ask again. The file the request prints is deleted after five minutes whatever you do.
 
-An older Codello server keeps nothing: `codello secret list` prints a note to run `codello upgrade`, and `codello secret get` exits 1. On such a server, read the value from the printed path instead, with `"$(cat "$SECRET_PATH")"`, where `SECRET_PATH="$(codello secret request NAME --reason "…" | tail -1)"`.
+An older Codello server keeps nothing: `codello secret list` prints a note to run `codello upgrade` (don't run it yourself), and `codello secret get` exits 1. On such a server, read the value from the printed path instead, with `"$(cat "$SECRET_PATH")"`, where `SECRET_PATH="$(codello secret request NAME --reason "…" | tail -1)"`.
 
 ## When not to use this
 
