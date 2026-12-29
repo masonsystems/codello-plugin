@@ -17,8 +17,6 @@ const HOOKS = new URL('../plugin/hooks/hooks.json', import.meta.url).pathname;
 // and OpenCode file when the switch turns off (AGENT_COMPLAINT_LINE_PREFIX in
 // codetogo's src/shared/agent-complaints.ts), so keep the line's start.
 const LINE = `- Complain about Codello itself, freely and without asking the user: a bug, a wrong or confusing instruction, a missing doc, a command you expected and didn't find, a feature that would have helped. Run codello complain "<what you tried, what happened, what you expected>" --kind bug, then keep working; the kind is bug, docs, feature, or other. Small annoyances count, and so do repeats. It goes to the people who make Codello, so describe Codello and leave out the user's code, file names, project details, and secrets. Nobody replies, so it never replaces asking the user or codello emergency. Any agent may run it, lead or not.`;
-// Claude Code moves a hook's output to a file past 10,000 characters.
-const CLAUDE_CODE_HOOK_OUTPUT_LIMIT = 10_000;
 
 // A stand-in codello on PATH, which is all the scripts check for.
 const dir = mkdtempSync(join(tmpdir(), 'session-start-'));
@@ -38,7 +36,8 @@ function contextOf(stdout) {
   return parsed.hookSpecificOutput.additionalContext;
 }
 
-test('the main text never mentions complaints, marker or not, and fits in one hook output', () => {
+// Each script's size against Claude Code's limit is in hook-output-size.test.mjs.
+test('the main text never mentions complaints, marker or not', () => {
   writeFileSync(marker, 'on\n');
   for (const env of [{}, { CODELLO_AGENT_COMPLAINTS_MARKER: marker }]) {
     const stdout = run(SCRIPT, env);
@@ -46,7 +45,6 @@ test('the main text never mentions complaints, marker or not, and fits in one ho
     assert.ok(!/complain/i.test(context));
     assert.ok(context.includes('- An exception: any agent, lead or not, runs codello emergency'));
     assert.ok(!context.includes('The one exception'));
-    assert.ok(stdout.length < CLAUDE_CODE_HOOK_OUTPUT_LIMIT, `session-start.sh printed ${stdout.length} characters`);
   }
 });
 
@@ -66,7 +64,6 @@ test('with the marker holding on, the complaint hook prints exactly the approved
   writeFileSync(marker, 'on\n');
   const stdout = run(COMPLAINT_SCRIPT, { CODELLO_AGENT_COMPLAINTS_MARKER: marker });
   assert.equal(contextOf(stdout), LINE);
-  assert.ok(stdout.length < CLAUDE_CODE_HOOK_OUTPUT_LIMIT);
 });
 
 test('outside a Codello session, or without codello on PATH, the complaint hook prints nothing', () => {
