@@ -18,7 +18,7 @@ codello fill --site https://bank.example --reason "Download the September statem
 - `--site` takes an origin or a URL. Codello keeps only the scheme, host, and port, and fills only a page on exactly that origin.
 - `--reason` is one line the user reads on the card. Say what you are signing in to do.
 - Before you run it, look in the notes or docs that govern this work for a saved login ID for this account, and pass it as `--login <id>`. The card then names that one login, and the user approves without picking. See [Record which login was used](#record-which-login-was-used).
-- Without an ID, pass `--username <name>` when you know which account to use. Without either, a site with several logins lists them on the card and the user picks one. `--login` and `--username` can't be combined.
+- Without an ID, pass `--username <name>` when you know which account to use. Without either, a site with several logins lists them on the card and the user picks one. With more than 12, the card offers only the login saved for that exact address, or the command fails and asks for `--username`. `--login` and `--username` can't be combined.
 - `--browser local` is the browser on this computer; `--browser sandbox` is this session's sandbox browser container. The default, `auto`, picks the sandbox when the session has one.
 - `--timeout <seconds>` sets how long it waits for the approval: 120 by default, at most 600.
 - `--deadline <time>` ends every approval window by that time, as a duration such as `10m` or an ISO 8601 time, including the new window that opens after the user unlocks their vault. Use it when the sign-in stops being useful at a known time, such as a login page whose session times out or a texted code that expires; set it to when that happens. It only shortens a window, never lengthens it past `--timeout`. Leave it out of an ordinary sign-in. `--time-sensitive` changes nothing here, because a sign-in card already sends a Time Sensitive push.
@@ -62,10 +62,12 @@ For the local browser, Codello checks the browser before it waits and fails with
 - **The native host isn't registered with that browser.** The user runs `codello credential-relay install` at their own terminal, then quits the browser completely and opens it again.
 - **The site isn't enabled.** The user clicks the Codello Credential Relay toolbar button, enters the origin under **Site**, clicks **Enable**, and allows access in the browser's prompt.
 - **Bitwarden isn't set up, or is signed out.** The user runs `codello credential-relay bitwarden login` at the computer.
-- **No credential item for the site.** Codello found no saved login that it can offer for that origin. Tell the user which origin you asked for; don't guess another one.
-- **"Left out for this site" after "No credential item", or a line that says saved logins were left out.** The user has a login for the site, but a setting or its saved address keeps Codello from offering it. Never say they have no login. Tell them what the message says hid it. After they change the login in Bitwarden, they lock and unlock Bitwarden in Codello, because Codello reads the vault again only then. Then run `codello fill` again.
+- **No credential item for the site.** Codello found no saved login that it can offer for that origin. Tell the user which origin you asked for, and the username if you passed one; don't guess another one.
+- **"Left out for this site" in an error or after `cancelled`.** The user has a login for the site, but a setting or its saved address keeps Codello from offering it. Never say they have no login. Tell them what the message says hid it. After they change the login in Bitwarden, they lock and unlock Bitwarden in Codello, which reads the vault again. Then run `codello fill` again.
 
 Ask the user for the step with `codello task` (a step by hand at the Mac), quoting the step the message gave. When they're done, run `codello fill` again. Don't loop on it while the step is still missing.
+
+A line that says saved logins were left out, printed while the request is open, is not a failure. Carry on with the sign-in, and post no task about it. The card tells the user what hid those logins. Act only if the user says the login they wanted is missing: run `codello fill` again with `--username <name>` when the card says it was saved for another address, and otherwise ask them to change the setting the card names.
 
 The check reads only Brave, Chrome, and Chromium. When the user says the extension works in another Chrome-family browser, such as Edge, Vivaldi, or Chrome Beta, or that its native host is registered for the whole computer, run `codello fill` again with `--skip-browser-check`. Don't pass it to get past a step the user hasn't done.
 
