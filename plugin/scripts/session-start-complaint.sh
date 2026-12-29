@@ -10,7 +10,7 @@
 # variable never tells its agents about the command.
 #
 # A hook of its own, not a line in session-start.sh: that text is near Claude
-# Code's 10 KB limit for one hook's output, and past it Claude Code shows the
+# Code's 10,000-character limit for one hook's output, and past it Claude Code shows the
 # agent a pointer to a file instead of the instructions. Like session-start.sh,
 # it prints nothing outside a Codello session or without codello on PATH.
 

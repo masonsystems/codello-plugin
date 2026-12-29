@@ -25,7 +25,7 @@ JSON
 context=${context%$'\n'}
 
 # COD-3803: the complaint line is printed by session-start-complaint.sh, a
-# second SessionStart hook, so this text stays under Claude Code's 10 KB
-# limit for one hook's output; past it, Claude Code replaces the whole text
-# with a pointer to a file.
+# second SessionStart hook, so this text stays under Claude Code's
+# 10,000-character limit for one hook's output; past it, Claude Code replaces
+# the whole text with a pointer to a file.
 printf '%s\n' "$context"

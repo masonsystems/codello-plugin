@@ -1,8 +1,8 @@
 // COD-3803: the SessionStart hooks add the line about codello complain only
 // while the file CODELLO_AGENT_COMPLAINTS_MARKER names holds "on". The line
 // comes from its own hook, session-start-complaint.sh, so the main text stays
-// under Claude Code's 10 KB limit for one hook's output, past which Claude
-// Code shows a pointer to a file instead of the instructions.
+// under Claude Code's 10,000-character limit for one hook's output, past which
+// Claude Code shows a pointer to a file instead of the instructions.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
