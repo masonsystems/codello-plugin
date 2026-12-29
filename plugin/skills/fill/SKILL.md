@@ -32,7 +32,7 @@ Wait for the command to finish. After the user approves, it keeps waiting until 
 | `denied` | 3 | The user said no. Don't ask again for this task unless they tell you to. |
 | `expired` | 4 | Nobody answered in time, or the `--deadline` passed. Its stderr says whether the user was asked and how the card reached them. If stderr says the expired card stays with an **Ask again** button, post no other card, task, or question about it, and don't run it again yet: finish any work that doesn't need the sign-in, then end your turn. The user's tap sends you a prompt to run it again. Otherwise tell the user, and run it again only if the task still needs it. Each time you run it again, set a new deadline if it had one, and reload the login page or have the site send a new code. |
 | `cancelled` | 5 | Read stderr: the relay was turned off, the session closed, Codello restarted, or no page reached Codello (see below). |
-| an error | 1 | Read the message and do what it names, as below. If it says the host is older than this CLI and can't set a deadline, nothing was asked: don't run `codello restart`, and run it again without `--deadline` if the sign-in can still be useful, saying in your reply that it has no deadline. |
+| an error | 1 | Read the message and do what it names, as below, but never run `codello restart` or update Codello for any of these errors, even when the message says to: that is the user's call. If it says the host is older than this CLI and can't set a deadline, nothing was asked: run it again without `--deadline` if the sign-in can still be useful, saying in your reply that it has no deadline. |
 
 ## Record which login was used
 
