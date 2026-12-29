@@ -24,24 +24,8 @@ IFS= read -r -d '' context <<'JSON'
 JSON
 context=${context%$'\n'}
 
-# COD-3803: while the account lets its agents report problems with Codello,
-# the host keeps a marker file holding "on" and names it in
-# CODELLO_AGENT_COMPLAINTS_MARKER in every session it starts. Only then does
-# the text gain the complaint line; a missing file or any other content is off,
-# so with the switch off the instructions don't mention complaints, and a
-# host too old to set the variable never tells its agents about the command.
-marker="${CODELLO_AGENT_COMPLAINTS_MARKER:-}"
-state=
-if [ -n "$marker" ] && [ -f "$marker" ]; then
-  IFS= read -r state < "$marker"
-fi
-if [ "$state" = on ]; then
-  IFS= read -r -d '' line <<'LINE'
-\n- Complain about Codello itself, freely and without asking the user: a bug, a wrong or confusing instruction, a missing doc, a command you expected and didn't find, a feature that would have helped. Run codello complain \"<what you tried, what happened, what you expected>\" --kind bug, then keep working; the kind is bug, docs, feature, or other. Small annoyances count, and so do repeats. It goes to the people who make Codello, so describe Codello and leave out the user's code, file names, project details, and secrets. Nobody replies, so it never replaces asking the user or codello emergency. Any agent may run it, lead or not.
-LINE
-  line=${line%$'\n'}
-  end='"}}'
-  printf '%s%s%s\n' "${context%"$end"}" "$line" "$end"
-else
-  printf '%s\n' "$context"
-fi
+# COD-3803: the complaint line is printed by session-start-complaint.sh, a
+# second SessionStart hook, so this text stays under Claude Code's 10 KB
+# limit for one hook's output; past it, Claude Code replaces the whole text
+# with a pointer to a file.
+printf '%s\n' "$context"

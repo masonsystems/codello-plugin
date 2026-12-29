@@ -1,27 +1,33 @@
-// COD-3803: the SessionStart text gains the line about codello complain only
-// while the file CODELLO_AGENT_COMPLAINTS_MARKER names holds "on", and the
-// output is valid JSON either way.
+// COD-3803: the SessionStart hooks add the line about codello complain only
+// while the file CODELLO_AGENT_COMPLAINTS_MARKER names holds "on". The line
+// comes from its own hook, session-start-complaint.sh, so the main text stays
+// under Claude Code's 10 KB limit for one hook's output, past which Claude
+// Code shows a pointer to a file instead of the instructions.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
 const SCRIPT = new URL('../plugin/scripts/session-start.sh', import.meta.url).pathname;
+const COMPLAINT_SCRIPT = new URL('../plugin/scripts/session-start-complaint.sh', import.meta.url).pathname;
+const HOOKS = new URL('../plugin/hooks/hooks.json', import.meta.url).pathname;
 // The host removes lines starting "- Complain about Codello itself" from the pi
 // and OpenCode file when the switch turns off (AGENT_COMPLAINT_LINE_PREFIX in
 // codetogo's src/shared/agent-complaints.ts), so keep the line's start.
-const LINE_START = '\n- Complain about Codello itself, freely and without asking the user:';
+const LINE = `- Complain about Codello itself, freely and without asking the user: a bug, a wrong or confusing instruction, a missing doc, a command you expected and didn't find, a feature that would have helped. Run codello complain "<what you tried, what happened, what you expected>" --kind bug, then keep working; the kind is bug, docs, feature, or other. Small annoyances count, and so do repeats. It goes to the people who make Codello, so describe Codello and leave out the user's code, file names, project details, and secrets. Nobody replies, so it never replaces asking the user or codello emergency. Any agent may run it, lead or not.`;
+// Claude Code moves a hook's output to a file past 10,000 characters.
+const CLAUDE_CODE_HOOK_OUTPUT_LIMIT = 10_000;
 
-// A stand-in codello on PATH, which is all the script checks for.
+// A stand-in codello on PATH, which is all the scripts check for.
 const dir = mkdtempSync(join(tmpdir(), 'session-start-'));
 writeFileSync(join(dir, 'codello'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
 const marker = join(dir, 'agent-complaints-on');
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-function run(env) {
-  const result = spawnSync(SCRIPT, { env: { PATH: `${dir}:/usr/bin:/bin`, HOME: dir, CODELLO_SESSION: 'test', ...env }, encoding: 'utf8' });
+function run(script, env) {
+  const result = spawnSync(script, { env: { PATH: `${dir}:/usr/bin:/bin`, HOME: dir, CODELLO_SESSION: 'test', ...env }, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 }
@@ -32,36 +38,48 @@ function contextOf(stdout) {
   return parsed.hookSpecificOutput.additionalContext;
 }
 
-test('without the variable, the text is valid JSON and never mentions complaints', () => {
-  const context = contextOf(run({}));
-  assert.ok(!/complain/i.test(context));
-  assert.ok(context.includes('- An exception: any agent, lead or not, runs codello emergency'));
-  assert.ok(!context.includes('The one exception'));
+test('the main text never mentions complaints, marker or not, and fits in one hook output', () => {
+  writeFileSync(marker, 'on\n');
+  for (const env of [{}, { CODELLO_AGENT_COMPLAINTS_MARKER: marker }]) {
+    const stdout = run(SCRIPT, env);
+    const context = contextOf(stdout);
+    assert.ok(!/complain/i.test(context));
+    assert.ok(context.includes('- An exception: any agent, lead or not, runs codello emergency'));
+    assert.ok(!context.includes('The one exception'));
+    assert.ok(stdout.length < CLAUDE_CODE_HOOK_OUTPUT_LIMIT, `session-start.sh printed ${stdout.length} characters`);
+  }
 });
 
-test('with the variable naming a missing file, there is no line', () => {
-  rmSync(marker, { force: true });
-  assert.ok(!/complain/i.test(contextOf(run({ CODELLO_AGENT_COMPLAINTS_MARKER: marker }))));
+test('the complaint hook prints nothing without the variable', () => {
+  assert.equal(run(COMPLAINT_SCRIPT, {}), '');
 });
 
-
-for (const content of ['', 'off\n', 'onn\n']) {
-  test(`with a marker holding ${JSON.stringify(content)}, there is no line`, () => {
-    writeFileSync(marker, content);
-    assert.ok(!/complain/i.test(contextOf(run({ CODELLO_AGENT_COMPLAINTS_MARKER: marker }))));
+for (const content of [null, '', 'off\n', 'onn\n']) {
+  test(`the complaint hook prints nothing with a marker that is ${content === null ? 'missing' : JSON.stringify(content)}`, () => {
+    rmSync(marker, { force: true });
+    if (content !== null) writeFileSync(marker, content);
+    assert.equal(run(COMPLAINT_SCRIPT, { CODELLO_AGENT_COMPLAINTS_MARKER: marker }), '');
   });
 }
 
-test('with the marker holding on, the approved line comes last, exactly once', () => {
+test('with the marker holding on, the complaint hook prints exactly the approved line, as valid JSON', () => {
   writeFileSync(marker, 'on\n');
-  const on = contextOf(run({ CODELLO_AGENT_COMPLAINTS_MARKER: marker }));
-  const off = contextOf(run({}));
-  assert.equal(on, `${off}${LINE_START} a bug, a wrong or confusing instruction, a missing doc, a command you expected and didn't find, a feature that would have helped. Run codello complain "<what you tried, what happened, what you expected>" --kind bug, then keep working; the kind is bug, docs, feature, or other. Small annoyances count, and so do repeats. It goes to the people who make Codello, so describe Codello and leave out the user's code, file names, project details, and secrets. Nobody replies, so it never replaces asking the user or codello emergency. Any agent may run it, lead or not.`);
+  const stdout = run(COMPLAINT_SCRIPT, { CODELLO_AGENT_COMPLAINTS_MARKER: marker });
+  assert.equal(contextOf(stdout), LINE);
+  assert.ok(stdout.length < CLAUDE_CODE_HOOK_OUTPUT_LIMIT);
 });
 
-test('outside a Codello session it prints nothing, marker or not', () => {
+test('outside a Codello session, or without codello on PATH, the complaint hook prints nothing', () => {
   writeFileSync(marker, 'on\n');
-  const result = spawnSync(SCRIPT, { env: { PATH: `${dir}:/usr/bin:/bin`, HOME: dir, CODELLO_AGENT_COMPLAINTS_MARKER: marker }, encoding: 'utf8' });
-  assert.equal(result.status, 0);
-  assert.equal(result.stdout, '');
+  const outside = spawnSync(COMPLAINT_SCRIPT, { env: { PATH: `${dir}:/usr/bin:/bin`, HOME: dir, CODELLO_AGENT_COMPLAINTS_MARKER: marker }, encoding: 'utf8' });
+  assert.equal(outside.status, 0);
+  assert.equal(outside.stdout, '');
+  const noCli = spawnSync(COMPLAINT_SCRIPT, { env: { PATH: '/usr/bin:/bin', HOME: dir, CODELLO_SESSION: 'test', CODELLO_AGENT_COMPLAINTS_MARKER: marker }, encoding: 'utf8' });
+  assert.equal(noCli.status, 0);
+  assert.equal(noCli.stdout, '');
+});
+
+test('both scripts are SessionStart hooks, main text first', () => {
+  const hooks = JSON.parse(readFileSync(HOOKS, 'utf8')).hooks.SessionStart[0].hooks.map((h) => h.command);
+  assert.deepEqual(hooks, ['"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.sh"', '"${CLAUDE_PLUGIN_ROOT}/scripts/session-start-complaint.sh"']);
 });
