@@ -9,10 +9,12 @@
 # off no instruction mentions complaints, and a host too old to set the
 # variable never tells its agents about the command.
 #
-# A hook of its own, not a line in session-start.sh: that text is near Claude
-# Code's 10,000-character limit for one hook's output, and past it Claude Code shows the
-# agent a pointer to a file instead of the instructions. Like session-start.sh,
-# it prints nothing outside a Codello session or without codello on PATH.
+# A hook of its own, not a line in session-start.sh: the marker decides whether
+# this line prints, and Claude Code caps each hook's output on its own, at
+# 10,000 characters, so the line takes no room from the main text there. The
+# tighter limit is Codex's: 10,000 bytes for the main text, this line, and
+# Codello's Codex note together (COD-3554). Like session-start.sh, it prints
+# nothing outside a Codello session or without codello on PATH.
 
 if [ -z "${CODELLO_SESSION:-}${CODETOGO_SESSION:-}" ]; then
   exit 0

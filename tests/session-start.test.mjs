@@ -17,6 +17,12 @@ const HOOKS = new URL('../plugin/hooks/hooks.json', import.meta.url).pathname;
 // and OpenCode file when the switch turns off (AGENT_COMPLAINT_LINE_PREFIX in
 // codetogo's src/shared/agent-complaints.ts), so keep the line's start.
 const LINE = `- Complain about Codello itself, freely and without asking the user: a bug, a wrong or confusing instruction, a missing doc, a command you expected and didn't find, a feature that would have helped. Run codello complain "<what you tried, what happened, what you expected>" --kind bug, then keep working; the kind is bug, docs, feature, or other. Small annoyances count, and so do repeats. It goes to the people who make Codello, so describe Codello and leave out the user's code, file names, project details, and secrets. Nobody replies, so it never replaces asking the user or codello emergency. Any agent may run it, lead or not.`;
+// COD-3554: Codex gets the main text, the complaint line, and Codello's Codex
+// note as one hook's output, and past 10,000 bytes it shows only the start and
+// end. The note is in codetogo's src/shared/plugin-session-start.ts, where a
+// test checks the exact total; 850 bytes are kept for it here.
+const CODEX_HOOK_CONTEXT_MAX_BYTES = 10_000;
+const CODEX_NOTE_RESERVE_BYTES = 850;
 
 // A stand-in codello on PATH, which is all the scripts check for.
 const dir = mkdtempSync(join(tmpdir(), 'session-start-'));
@@ -46,6 +52,11 @@ test('the main text never mentions complaints, marker or not', () => {
     assert.ok(context.includes('- An exception: any agent, lead or not, runs codello emergency'));
     assert.ok(!context.includes('The one exception'));
   }
+});
+
+test('the main text, the complaint line, and the Codex note fit in one Codex hook output', () => {
+  const bytes = Buffer.byteLength(`${contextOf(run(SCRIPT, {}))}\n${LINE}\n`) + CODEX_NOTE_RESERVE_BYTES;
+  assert.ok(bytes <= CODEX_HOOK_CONTEXT_MAX_BYTES, `Codex would get up to ${bytes} bytes`);
 });
 
 test('the complaint hook prints nothing without the variable', () => {
