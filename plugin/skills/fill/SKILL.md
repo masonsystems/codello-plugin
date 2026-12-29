@@ -85,7 +85,7 @@ If `codello fill --code` says the host is too old for `--code`, tell the user th
 
 ## Fill a payment card
 
-When a checkout page asks for a credit card and the user asked you to buy something, never ask for the card in the chat, and never type one yourself. Start this in the background, then open the checkout page and choose to pay by card if the page asks:
+When a checkout page asks for a credit card and the user asked you to buy something, never ask for the card in the chat, and never type one yourself. Start this in the background, then open the checkout page and choose to pay by card if the page asks. If the checkout page is already open, leave it open and [don't reload it](#a-checkout-page-that-is-already-open):
 
 ```bash
 codello fill --site https://shop.example --card --reason "Buy the water filters, \$42.10" &
@@ -98,17 +98,25 @@ codello fill --site https://shop.example --card --reason "Buy the water filters,
 - Record the card ID from stderr as you do for a login, with which purchases it is for, and pass it as `--login <id>` with `--card` next time. `--card` can't be combined with `--code`, `--passkey`, or `--username`.
 - On `fill_failed`, read whether stderr says that nothing was filled or that the outcome is unknown. When it is unknown, check the page before you do anything else, and never place the order on a guess.
 - If stderr says the card fields are in the payment provider's frame, the user clicks **Enable card payment frames** on the extension's options page. Ask with `codello task`, then run the command again.
-- If stderr says that no connected app can show the request, ask the user to open the session in an up-to-date Codello app that is paired with this host. The request appears by itself.
+- If stderr says that the push notification reached no device, ask the user to open this session in Codello. The request appears by itself. If stderr says that no connected Codello app can show the request, the host is older and that can be wrong: the push may have reached the user's phone, so don't repeat it to them as the reason.
 - If the command says the host is too old for `--card`, or that `--card` is an unknown option, tell the user that their host needs an upgrade and `codello restart`, and post `codello task "Enter the card in the browser on <origin>" --where mac` so they enter it themselves.
 
-An expired payment request leaves no **Ask again** button. Tell the user, and run it again only if they still want the purchase.
+When a payment card request expires, follow the `expired` row in the table above, with one difference: leave the checkout page open instead of reloading it. The user's tap on **Ask again** sends you a prompt to run `codello fill --card` again. If stderr doesn't say that the request stays with **Ask again**, as on an older host, tell the user, and run it again only if they still want the purchase.
+
+### A checkout page that is already open
+
+A checkout page is often the answer to a form post, and reloading it can start the checkout over. For 3 minutes after the page loads, and again after each request for it ends, the extension brings it to a new request within seconds. If the page has been open longer than that, start `codello fill --card`, then run this in the page. It brings the page to the request and doesn't reload it:
+
+```js
+history.replaceState(null, '', location.href)
+```
 
 ## When no page reaches Codello
 
 For the local browser, a request that no page on the site reaches within 45 seconds ends `cancelled`, before the user is asked. Its stderr says what to check:
 
 - The tab is on the site itself, not a redirect to another origin. Navigate to the origin you passed, or run `codello fill` again with the origin the login page is on.
-- The page loaded after the request started. Reload it right after you start `codello fill`. For a code page, reload it and run `codello fill --code` again.
+- The page loaded after the request started. Reload it right after you start `codello fill`, unless it is [a checkout page](#a-checkout-page-that-is-already-open). For a code page, reload it and run `codello fill --code` again.
 - The extension is loaded in the browser you drive. A browser an automation tool starts with its own profile doesn't have it unless it was loaded there.
 - When stderr says the extension hasn't spoken to Codello, the user clicks **Test connection** on the extension's options page. If it says `Specified native messaging host not found`, they run `codello credential-relay install` and quit and reopen the browser.
 
