@@ -9,6 +9,9 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 
 const SCRIPT = new URL('../plugin/scripts/session-start.sh', import.meta.url).pathname;
+// The host removes lines starting "- Complain about Codello itself" from the pi
+// and OpenCode file when the switch turns off (AGENT_COMPLAINT_LINE_PREFIX in
+// codetogo's src/shared/agent-complaints.ts), so keep the line's start.
 const LINE_START = '\n- Complain about Codello itself, freely and without asking the user:';
 
 // A stand-in codello on PATH, which is all the script checks for.
@@ -41,15 +44,23 @@ test('with the variable naming a missing file, there is no line', () => {
   assert.ok(!/complain/i.test(contextOf(run({ CODELLO_AGENT_COMPLAINTS_MARKER: marker }))));
 });
 
-test('with the marker present, the approved line comes last, exactly once', () => {
-  writeFileSync(marker, '');
+
+for (const content of ['', 'off\n', 'onn\n']) {
+  test(`with a marker holding ${JSON.stringify(content)}, there is no line`, () => {
+    writeFileSync(marker, content);
+    assert.ok(!/complain/i.test(contextOf(run({ CODELLO_AGENT_COMPLAINTS_MARKER: marker }))));
+  });
+}
+
+test('with the marker holding on, the approved line comes last, exactly once', () => {
+  writeFileSync(marker, 'on\n');
   const on = contextOf(run({ CODELLO_AGENT_COMPLAINTS_MARKER: marker }));
   const off = contextOf(run({}));
   assert.equal(on, `${off}${LINE_START} a bug, a wrong or confusing instruction, a missing doc, a command you expected and didn't find, a feature that would have helped. Run codello complain "<what you tried, what happened, what you expected>" --kind bug, then keep working; the kind is bug, docs, feature, or other. Small annoyances count, and so do repeats. It goes to the people who make Codello, so describe Codello and leave out the user's code, file names, project details, and secrets. Nobody replies, so it never replaces asking the user or codello emergency. Any agent may run it, lead or not.`);
 });
 
 test('outside a Codello session it prints nothing, marker or not', () => {
-  writeFileSync(marker, '');
+  writeFileSync(marker, 'on\n');
   const result = spawnSync(SCRIPT, { env: { PATH: `${dir}:/usr/bin:/bin`, HOME: dir, CODELLO_AGENT_COMPLAINTS_MARKER: marker }, encoding: 'utf8' });
   assert.equal(result.status, 0);
   assert.equal(result.stdout, '');
