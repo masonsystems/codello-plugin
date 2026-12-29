@@ -61,14 +61,15 @@ function host(on: On, answer: (batch: Posted[]) => Promise<number> = async () =>
   return { batches, replies: () => batches.flat().filter(event => event.kind === 'reply-text') }
 }
 
-test('the text starts over under a new key after an engine chunk, as a retry and a second block do', () => {
+test('a retry starts over under a new key when the block index resets', () => {
   const reply = new LiveReply('t1:0')
   reply.add(engine(1))
   reply.add(text('The first att'))
   expect(reply.take()).toEqual({ key: 't1:0:1', text: 'The first att', isDone: false })
-  // The engine chunk ends the block, so its text goes out once more, as done.
-  expect(reply.add(engine(2))).toBe('ended')
-  expect(reply.take()).toEqual({ key: 't1:0:1', text: 'The first att', isDone: true })
+  // An engine chunk alone could introduce a citation. Ending the reply
+  // here would start the host's timer while Claude is still writing.
+  expect(reply.add(engine(2))).toBe(null)
+  expect(reply.take()).toBe(null)
   // The second attempt reuses block index 0.
   expect(reply.add(engine(3))).toBe(null)
   reply.add(text('The '))
@@ -79,6 +80,70 @@ test('the text starts over under a new key after an engine chunk, as a retry and
   expect(reply.end()).toBe(true)
   expect(reply.take()).toEqual({ key: 't1:0:2', text: 'The second', isDone: true })
   expect(reply.end()).toBe(false)
+})
+
+test('an empty first block still identifies a retry', () => {
+  const reply = new LiveReply('t1:0')
+  reply.add(text('old', 0))
+  reply.take()
+  reply.add(engine(1))
+  reply.add(text('', 0))
+  reply.add(engine(2))
+  reply.add(text('new', 1))
+  expect(reply.take()).toEqual({ key: 't1:0:2', text: 'new', isDone: false })
+})
+
+test('citations keep earlier text and the same key across adjacent blocks', () => {
+  const reply = new LiveReply('t1:0')
+  reply.add(text('First. ', 0))
+  const key = reply.take()?.key
+  for (const index of [1, 2]) {
+    reply.add(engine(index))
+    expect(reply.take()).toBe(null)
+    reply.add(engine(index + 10))
+    reply.add(text('', index))
+    reply.add(text('More. ', index))
+    expect(reply.take()).toEqual({ key, text: 'First. ' + 'More. '.repeat(index), isDone: false })
+  }
+  reply.end()
+  expect(reply.take()).toEqual({ key, text: 'First. More. More. ', isDone: true })
+})
+
+test('a retry after a citation discards the previous attempt, even at the cap', () => {
+  const reply = new LiveReply('t1:0')
+  reply.add(text('a'.repeat(LIVE_REPLY_MAX_CHARS)))
+  reply.add(engine(1))
+  reply.add(text('b', 1))
+  reply.add(engine(2))
+  reply.add(text('Retry', 0))
+  reply.add(engine(3))
+  expect(reply.end()).toBe(true)
+  expect(reply.take()).toEqual({ key: 't1:0:2', text: 'Retry', isDone: true })
+})
+
+test('a tool or thinking separates replies even when the next index increases', () => {
+  const reply = new LiveReply('t1:0')
+  reply.add(text('Before'))
+  reply.add(engine(1))
+  reply.add({ kind: 'thinking', index: 1, text: 'hmm' })
+  reply.add(text('After thinking', 2))
+  expect(reply.take()).toEqual({ key: 't1:0:2', text: 'After thinking', isDone: false })
+  reply.add({ kind: 'tool', index: 3, id: 'u1', name: 'Bash' })
+  reply.add(engine(2))
+  reply.add(text('After tool', 4))
+  expect(reply.take()).toEqual({ key: 't1:0:3', text: 'After tool', isDone: false })
+})
+
+test('the limit applies to the whole cited reply', () => {
+  const reply = new LiveReply('t1:0')
+  const prefix = 'a'.repeat(LIVE_REPLY_MAX_CHARS - 1)
+  reply.add(text(prefix))
+  reply.add(engine(1))
+  reply.add(text('bc', 1))
+  expect(reply.take()?.text).toBe(prefix + 'b')
+  reply.add(engine(2))
+  expect(reply.add(text('d', 2))).toBe(null)
+  expect(reply.length).toBe(LIVE_REPLY_MAX_CHARS)
 })
 
 test('thinking, tool calls, and empty text are not the reply', () => {
